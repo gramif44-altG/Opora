@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Опора (OPORA) — Инклюзивное B2B-агентство микрозадач</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        editorial: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        paper: {
+                            DEFAULT: '#F7F5F0',
+                            card: '#FFFFFF',
+                            tint: '#EFECE4',
+                        },
+                        ink: {
+                            DEFAULT: '#161816',
+                            muted: '#4A504B',
+                            soft: '#727973',
+                        },
+                        pine: {
+                            DEFAULT: '#1B4332',
+                            dark: '#122E22',
+                            light: '#E6EFEA',
+                        },
+                        ochre: {
+                            DEFAULT: '#D96B27',
+                            dark: '#B85519',
+                            light: '#FDF0E7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Тонкая текстура бумаги и табличные цифры для сметы и баланса */
+        body {
+            background-color: #F7F5F0;
+            color: #161816;
+            font-variant-numeric: tabular-nums;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Режим высокого контраста и увеличенного шрифта (WCAG AAA / ОВЗ) */
+        body.high-contrast {
+            font-size: 115%;
+            background-color: #FFFFFF !important;
+            color: #0B0D0C !important;
+        }
+        body.high-contrast .studio-surface,
+        body.high-contrast .bg-paper-card,
+        body.high-contrast .bg-paper-tint,
+        body.high-contrast .bg-pine-light,
+        body.high-contrast .bg-ochre-light {
+            background-color: #FFFFFF !important;
+            color: #0B0D0C !important;
+            border: 2px solid #0B0D0C !important;
+            box-shadow: none !important;
+        }
+        body.high-contrast .text-ink-muted,
+        body.high-contrast .text-ink-soft {
+            color: #1A1E1B !important;
+        }
+        body.high-contrast button,
+        body.high-contrast input,
+        body.high-contrast select,
+        body.high-contrast textarea {
+            border: 2px solid #0B0D0C !important;
+        }
+        body.high-contrast .btn-pine {
+            background-color: #0B0D0C !important;
+            color: #FFF4B8 !important;
+        }
+        body.high-contrast .btn-ochre {
+            background-color: #8F3B08 !important;
+            color: #FFFFFF !important;
+        }
+
+        /* Кастомный ползунок в духе швейцарской сетки */
+        input[type="range"].studio-range {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: #DDD8CE;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"].studio-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #1B4332;
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(22, 24, 22, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"].studio-range::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        @keyframes panelReveal {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .panel-reveal {
+            animation: panelReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-ochre-light selection:text-ink">
+
+    <!-- Контейнер уведомлений -->
+    <div id="opora-toast-stack" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- ВЕРХНЯЯ НАВИГАЦИОННАЯ ПАНЕЛЬ -->
+    <header class="sticky top-0 z-40 bg-paper/95 backdrop-blur-md border-b border-ink/15">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 md:min-h-[82px] gap-3">
+
+                <!-- Логотип «Опора» + авторский SVG-маскот (степной филин-куратор в очках) -->
+                <div class="flex items-center justify-between">
+                    <button type="button" onclick="switchView('clients')" class="group flex items-center gap-3.5 text-left focus:outline-none">
+                        <div class="w-12 h-12 rounded-2xl bg-paper-card border border-ink/20 flex items-center justify-center shadow-[0_2px_0_#161816] group-hover:-translate-y-0.5 transition">
+                            <!-- Многослойный авторский SVG-маскот: степной филин в круглых очках с курсором -->
+                            <svg viewBox="0 0 64 64" class="w-10 h-10" aria-hidden="true">
+                                <!-- Перьевые ушки степного филина -->
+                                <path d="M15 20 L11 8 L23 15 Z" fill="#1B4332" stroke="#161816" stroke-width="2" stroke-linejoin="round"/>
+                                <path d="M49 20 L53 8 L41 15 Z" fill="#1B4332" stroke="#161816" stroke-width="2" stroke-linejoin="round"/>
+                                <!-- Корпус и лицевой диск -->
+                                <ellipse cx="32" cy="36" rx="20" ry="22" fill="#EFECE4" stroke="#161816" stroke-width="2.2"/>
+                                <path d="M16 44 C19 54, 45 54, 48 44 C44 50, 20 50, 16 44 Z" fill="#1B4332"/>
+                                <!-- Тёплый акцент на грудке -->
+                                <path d="M25 46 L32 52 L39 46" fill="none" stroke="#D96B27" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                                <!-- Круглые очки куратора -->
+                                <circle cx="24" cy="29" r="7.5" fill="#FFFFFF" stroke="#161816" stroke-width="2.2"/>
+                                <circle cx="40" cy="29" r="7.5" fill="#FFFFFF" stroke="#161816" stroke-width="2.2"/>
+                                <line x1="31.5" y1="29" x2="32.5" y2="29" stroke="#161816" stroke-width="2.2"/>
+                                <line x1="13" y1="28" x2="16.5" y2="29" stroke="#161816" stroke-width="2"/>
+                                <line x1="51" y1="28" x2="47.5" y2="29" stroke="#161816" stroke-width="2"/>
+                                <!-- Внимательные глаза -->
+                                <circle cx="24.5" cy="29" r="3.2" fill="#161816"/>
+                                <circle cx="39.5" cy="29" r="3.2" fill="#161816"/>
+                                <circle cx="25.6" cy="27.8" r="1.1" fill="#FFFFFF"/>
+                                <circle cx="40.6" cy="27.8" r="1.1" fill="#FFFFFF"/>
+                                <!-- Клюв -->
+                                <polygon points="32,33 28.5,39 35.5,39" fill="#D96B27" stroke="#161816" stroke-width="1.8" stroke-linejoin="round"/>
+                                <!-- Маленький бейдж-курсор в правом нижнем углу -->
+                                <g transform="translate(41, 41)">
+                                    <circle cx="10" cy="10" r="10" fill="#D96B27" stroke="#161816" stroke-width="1.8"/>
+                                    <polygon points="7,6 7,15 10.5,12 13,15.5 14.5,14.5 12,11 15.5,11" fill="#FFFFFF"/>
+                                </g>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-editorial font-bold text-2xl sm:text-[28px] leading-none tracking-tight text-ink">Опора</span>
+                                <span class="text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md bg-pine-light text-pine border border-pine/20">OPORA</span>
+                            </div>
+                            <p class="text-xs text-ink-muted font-medium mt-0.5">Инклюзивное B2B-агентство удалённых задач</p>
+                        </div>
+                    </button>
+
+                    <!-- Переключатель доступности (мобильный) -->
+                    <button type="button" onclick="toggleHighContrast()" class="md:hidden px-3 py-2 rounded-xl border border-ink/25 bg-paper-card text-xs font-bold text-ink flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-ochre"></span>
+                        <span>Контраст</span>
+                    </button>
+                </div>
+
+                <!-- Навигация по 3 разделам -->
+                <nav class="flex items-center gap-1.5 bg-paper-tint p-1.5 rounded-2xl border border-ink/15 overflow-x-auto" aria-label="Разделы платформы">
+                    <button type="button" id="nav-clients" onclick="switchView('clients')" class="nav-pill px-4 py-2 rounded-xl text-sm font-bold transition whitespace-nowrap bg-pine text-white shadow-xs">
+                        Заказчикам
+                    </button>
+                    <button type="button" id="nav-academy" onclick="switchView('academy')" class="nav-pill px-4 py-2 rounded-xl text-sm font-bold transition whitespace-nowrap text-ink-muted hover:text-ink flex items-center gap-2">
+                        <span>Обучение</span>
+                        <span id="academy-counter-pill" class="px-2 py-0.5 text-xs rounded-full bg-paper-card text-ink border border-ink/15">3/4</span>
+                    </button>
+                    <button type="button" id="nav-specialist" onclick="switchView('specialist')" class="nav-pill px-4 py-2 rounded-xl text-sm font-bold transition whitespace-nowrap text-ink-muted hover:text-ink flex items-center gap-2">
+                        <span>Кабинет исполнителя</span>
+                        <span id="header-balance-pill" class="hidden sm:inline-block px-2 py-0.5 text-xs font-extrabold rounded-full bg-ochre-light text-ochre-dark border border-ochre/25">14 250 ₸</span>
+                    </button>
+                </nav>
+
+                <!-- Переключатель доступности (десктоп) -->
+                <button type="button" id="contrast-toggle-btn" onclick="toggleHighContrast()" aria-pressed="false" class="hidden md:inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-ink/20 bg-paper-card hover:bg-paper-tint text-xs font-bold text-ink transition">
+                    <svg class="w-4 h-4 text-pine" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M12 3a9 9 0 0 0 0 18V3z" fill="currentColor"/>
+                    </svg>
+                    <span id="contrast-toggle-label">Крупный шрифт и контраст</span>
+                </button>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- ОСНОВНОЙ КОНТЕЙНЕР -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+
+        <!-- ===================================================================== -->
+        <!-- РАЗДЕЛ 1: ЗАКАЗЧИКАМ (РЕДАКТОРСКИЙ HERO + КАЛЬКУЛЯТОР + УСЛУГИ)      -->
+        <!-- ===================================================================== -->
+        <section id="view-clients" class="panel-reveal space-y-14">
+
+            <!-- Редакционный Hero-блок -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+                
+                <!-- Левая колонка: типографика, суть модели и CTA -->
+                <div class="lg:col-span-7 studio-surface bg-paper-card rounded-3xl p-7 sm:p-10 lg:p-12 border border-ink/15 shadow-[0_6px_0_rgba(22,24,22,0.06)] flex flex-col justify-between space-y-8">
+                    <div class="space-y-5">
+                        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-ochre-light border border-ochre/30 text-ochre-dark text-xs font-bold tracking-wide">
+                            <span>B2B-АУТСОРСИНГ С СОЦИАЛЬНЫМ ВКЛАДОМ • КАЗАХСТАН</span>
+                        </div>
+
+                        <h1 class="font-editorial font-bold text-4xl sm:text-5xl lg:text-[58px] leading-[1.03] tracking-tight text-ink">
+                            Коммерческие задачи бизнеса — <span class="italic text-pine underline decoration-ochre/60 decoration-2 underline-offset-4">достойный удалённый доход</span> дома
+                        </h1>
+
+                        <p class="text-base sm:text-lg text-ink-muted leading-relaxed max-w-2xl">
+                            Людям с физическими ограничениями часто закрыт путь в офис, но не в цифровую экономику. В <strong>«Опоре»</strong> участники проходят практическое обучение, проходят проверку качества и выполняют заказы бизнеса: разметку данных для ИИ, модерацию контента и базовый дизайн.
+                        </p>
+                    </div>
+
+                    <!-- Принцип сплита в тексте -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-ink/10">
+                        <div class="p-3.5 rounded-2xl bg-paper">
+                            <p class="text-xs font-bold uppercase tracking-wider text-ink-soft">Заказчику</p>
+                            <p class="text-sm font-bold text-ink mt-1">Единый B2B-договор и проверка результата</p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-pine-light/70">
+                            <p class="text-xs font-bold uppercase tracking-wider text-pine">Исполнителю — 75%</p>
+                            <p class="text-sm font-bold text-ink mt-1">Прямая оплата за каждую задачу из дома</p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-ochre-light/70">
+                            <p class="text-xs font-bold uppercase tracking-wider text-ochre-dark">Агентству — 25%</p>
+                            <p class="text-sm font-bold text-ink mt-1">Обучение, кураторство и устойчивость</p>
+                        </div>
+                    </div>
+
+                    <!-- Кнопки действия -->
+                    <div class="flex flex-col sm:flex-row gap-3.5 pt-1">
+                        <button type="button" onclick="scrollToOrderCalculator()" class="btn-pine px-6 py-4 rounded-2xl bg-pine hover:bg-pine-dark text-white font-bold text-sm sm:text-base transition flex items-center justify-center gap-2.5 shadow-[0_3px_0_#122E22]">
+                            <span>Рассчитать заказ</span>
+                            <span aria-hidden="true">→</span>
+                        </button>
+                        <button type="button" onclick="switchView('specialist')" class="px-6 py-4 rounded-2xl bg-paper hover:bg-paper-tint text-ink border border-ink/20 font-bold text-sm sm:text-base transition flex items-center justify-center gap-2">
+                            <span>Открыть кабинет</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Правая колонка: студийная карточка маскота и маршрута работы -->
+                <div class="lg:col-span-5 studio-surface bg-pine text-white rounded-3xl p-7 sm:p-9 border border-ink flex flex-col justify-between space-y-6 relative overflow-hidden">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-widest text-emerald-200/80">Куратор проекта • Филин «Опора»</span>
+                            <h2 class="font-editorial font-bold text-3xl leading-tight mt-1">Как устроен рабочий цикл</h2>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-semibold border border-white/15">ESG &amp; B2B</span>
+                    </div>
+
+                    <!-- Крупный маскот в студийной рамке -->
+                    <div class="bg-paper text-ink rounded-2xl p-4 border border-ink/20 flex items-center gap-4">
+                        <svg viewBox="0 0 64 64" class="w-16 h-16 shrink-0" aria-hidden="true">
+                            <path d="M15 20 L11 8 L23 15 Z" fill="#1B4332" stroke="#161816" stroke-width="2" stroke-linejoin="round"/>
+                            <path d="M49 20 L53 8 L41 15 Z" fill="#1B4332" stroke="#161816" stroke-width="2" stroke-linejoin="round"/>
+                            <ellipse cx="32" cy="36" rx="20" ry="22" fill="#FFFFFF" stroke="#161816" stroke-width="2.2"/>
+                            <path d="M16 44 C19 54, 45 54, 48 44 C44 50, 20 50, 16 44 Z" fill="#1B4332"/>
+                            <path d="M25 46 L32 52 L39 46" fill="none" stroke="#D96B27" stroke-width="2.4" stroke-linecap="round"/>
+                            <circle cx="24" cy="29" r="7.5" fill="#F7F5F0" stroke="#161816" stroke-width="2.2"/>
+                            <circle cx="40" cy="29" r="7.5" fill="#F7F5F0" stroke="#161816" stroke-width="2.2"/>
+                            <line x1="31.5" y1="29" x2="32.5" y2="29" stroke="#161816" stroke-width="2.2"/>
+                            <circle cx="24.5" cy="29" r="3.2" fill="#161816"/>
+                            <circle cx="39.5" cy="29" r="3.2" fill="#161816"/>
+                            <circle cx="25.6" cy="27.8" r="1.1" fill="#FFFFFF"/>
+                            <circle cx="40.6" cy="27.8" r="1.1" fill="#FFFFFF"/>
+                            <polygon points="32,33 28.5,39 35.5,39" fill="#D96B27" stroke="#161816" stroke-width="1.8" stroke-linejoin="round"/>
+                        </svg>
+                        <p class="text-xs sm:text-sm text-ink-muted leading-snug">
+                            «Мы не раздаём жалость — мы строим понятные цифровые процессы, где внимательность и труд человека превращаются в стабильный заработок и готовый результат для компании».
+                        </p>
+                    </div>
+
+                    <!-- 4 шага процесса -->
+                    <ol class="space-y-3 text-sm">
+                        <li class="flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-ochre text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                            <span><strong>Партнёрство с фондами и IT-хабом:</strong> отбор участников и проверка учебной программы.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-white/15 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                            <span><strong>Практический тренинг:</strong> разметка данных, модерация контента и базовый дизайн.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-white/15 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                            <span><strong>B2B-заказ и разбивка на задачи:</strong> компания получает готовый файл, куратор следит за точностью.</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-ochre text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">4</span>
+                            <span><strong>Выплата 75% специалисту:</strong> прозрачный доход и реальное портфолио.</span>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- Три направления работы -->
+            <div class="space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b border-ink/15 pb-4 gap-2">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-widest text-ochre-dark">Направления микрозадач</span>
+                        <h2 class="font-editorial font-bold text-3xl sm:text-4xl text-ink mt-1">Что выполняют наши специалисты</h2>
+                    </div>
+                    <p class="text-sm text-ink-muted max-w-md">Каждая задача имеет чёткий регламент, пример разметки/оформления и проверку перед сдачей заказчику.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Направление 1 -->
+                    <article class="studio-surface bg-paper-card rounded-3xl p-6 sm:p-7 border border-ink/15 flex flex-col justify-between space-y-5">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-pine bg-pine-light px-3 py-1 rounded-full">01 / ИИ и данные</span>
+                                <span class="text-sm font-bold text-ink">от 25 ₸</span>
+                            </div>
+                            <h3 class="font-editorial font-bold text-2xl text-ink">Разметка данных для ИИ</h3>
+                            <p class="text-sm text-ink-muted leading-relaxed">
+                                Выделение объектов на изображениях (bounding boxes), классификация текстов, разметка тональности отзывов и подготовка датасетов для ML-моделей.
+                            </p>
+                        </div>
+                        <button type="button" onclick="quickPickService('labeling')" class="w-full py-3 px-4 rounded-xl border border-ink/20 hover:bg-paper-tint text-xs font-bold text-ink transition">
+                            Рассчитать разметку →
+                        </button>
+                    </article>
+
+                    <!-- Направление 2 -->
+                    <article class="studio-surface bg-paper-card rounded-3xl p-6 sm:p-7 border border-ink/15 flex flex-col justify-between space-y-5">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-ochre-dark bg-ochre-light px-3 py-1 rounded-full">02 / Текст и правила</span>
+                                <span class="text-sm font-bold text-ink">от 15 ₸</span>
+                            </div>
+                            <h3 class="font-editorial font-bold text-2xl text-ink">Контент-модерация</h3>
+                            <p class="text-sm text-ink-muted leading-relaxed">
+                                Проверка комментариев, карточек товаров, объявлений и отзывов по чек-листу заказчика: фильтрация спама, дублей, нарушений правил и несоответствий.
+                            </p>
+                        </div>
+                        <button type="button" onclick="quickPickService('moderation')" class="w-full py-3 px-4 rounded-xl border border-ink/20 hover:bg-paper-tint text-xs font-bold text-ink transition">
+                            Рассчитать модерацию →
+                        </button>
+                    </article>
+
+                    <!-- Направление 3 -->
+                    <article class="studio-surface bg-paper-card rounded-3xl p-6 sm:p-7 border border-ink/15 flex flex-col justify-between space-y-5">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-ink bg-paper-tint px-3 py-1 rounded-full border border-ink/10">03 / Визуал</span>
+                                <span class="text-sm font-bold text-ink">от 1 500 ₸</span>
+                            </div>
+                            <h3 class="font-editorial font-bold text-2xl text-ink">Базовый дизайн</h3>
+                            <p class="text-sm text-ink-muted leading-relaxed">
+                                Сборка аккуратных карточек товаров для маркетплейсов, очистка фона, базовая инфографика и шаблонные баннеры по готовому бренд-гайду клиента.
+                            </p>
+                        </div>
+                        <button type="button" onclick="quickPickService('design')" class="w-full py-3 px-4 rounded-xl border border-ink/20 hover:bg-paper-tint text-xs font-bold text-ink transition">
+                            Рассчитать дизайн →
+                        </button>
+                    </article>
+                </div>
+            </div>
+
+            <!-- ИНТЕРАКТИВНЫЙ КАЛЬКУЛЯТОР ЗАКАЗА И СПЛИТА -->
+            <div id="order-calculator-block" class="studio-surface bg-paper-card rounded-3xl p-6 sm:p-10 border border-ink/20 shadow-[0_8px_0_rgba(22,24,22,0.06)]">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+
+                    <!-- Параметры заказа -->
+                    <div class="lg:col-span-7 space-y-6">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-widest text-pine">Калькулятор и размещение заказа</span>
+                            <h2 class="font-editorial font-bold text-3xl sm:text-4xl text-ink mt-1">Соберите коммерческий заказ</h2>
+                            <p class="text-sm text-ink-muted mt-1">
+                                При отправке заявка сразу создаёт новую задачу в разделе «Кабинет исполнителя», чтобы можно было протестировать весь цикл работы.
+                            </p>
+                        </div>
+
+                        <!-- Выбор направления -->
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-ink-muted">1. Направление задачи</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <button type="button" id="srv-btn-labeling" onclick="setCalculatorService('labeling')" class="srv-selector p-3.5 rounded-2xl border-2 border-pine bg-pine-light/60 text-left transition">
+                                    <div class="font-bold text-sm text-ink">Разметка данных для ИИ</div>
+                                    <div class="text-xs text-ink-muted mt-0.5">25 ₸ за единицу</div>
+                                </button>
+                                <button type="button" id="srv-btn-moderation" onclick="setCalculatorService('moderation')" class="srv-selector p-3.5 rounded-2xl border border-ink/15 bg-paper hover:border-ink/35 text-left transition">
+                                    <div class="font-bold text-sm text-ink">Контент-модерация</div>
+                                    <div class="text-xs text-ink-muted mt-0.5">15 ₸ за единицу</div>
+                                </button>
+                                <button type="button" id="srv-btn-design" onclick="setCalculatorService('design')" class="srv-selector p-3.5 rounded-2xl border border-ink/15 bg-paper hover:border-ink/35 text-left transition">
+                                    <div class="font-bold text-sm text-ink">Базовый дизайн</div>
+                                    <div class="text-xs text-ink-muted mt-0.5">1 500 ₸ за макет</div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Объём -->
+                        <div class="space-y-3 bg-paper p-5 rounded-2xl border border-ink/10">
+                            <div class="flex items-center justify-between gap-4">
+                                <label for="calc-volume-num" class="text-sm font-bold text-ink">
+                                    2. Объём (<span id="calc-unit-text">единиц</span>)
+                                </label>
+                                <input id="calc-volume-num" type="number" min="1" max="50000" value="400" oninput="updateCalculatorVolume(this.value)" class="w-28 px-3 py-1.5 rounded-xl border border-ink/25 bg-white text-right font-extrabold text-ink tabular-nums focus:outline-none focus:border-pine">
+                            </div>
+                            <input id="calc-volume-range" type="range" min="50" max="5000" step="50" value="400" oninput="updateCalculatorVolume(this.value)" class="w-full studio-range">
+                            <div class="flex justify-between text-xs text-ink-soft font-medium tabular-nums">
+                                <span id="range-min-label">50</span>
+                                <span id="range-mid-label">2 525</span>
+                                <span id="range-max-label">5 000</span>
+                            </div>
+                        </div>
+
+                        <!-- Данные заказчика -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="order-company-input" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1.5">Компания заказчика</label>
+                                <input id="order-company-input" type="text" placeholder="Например: ТОО «Каспий Дата»" class="w-full px-4 py-3 rounded-xl border border-ink/20 bg-paper text-sm text-ink focus:outline-none focus:border-pine">
+                            </div>
+                            <div>
+                                <label for="order-title-input" class="block text-xs font-bold uppercase tracking-wider text-ink-muted mb-1.5">Название задачи для биржи</label>
+                                <input id="order-title-input" type="text" placeholder="Например: Разметка 400 фото товаров" class="w-full px-4 py-3 rounded-xl border border-ink/20 bg-paper text-sm text-ink focus:outline-none focus:border-pine">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Смета и распределение бюджета (75% / 25%) -->
+                    <div class="lg:col-span-5 studio-surface bg-paper-tint rounded-3xl p-6 sm:p-8 border border-ink/15 flex flex-col justify-between space-y-6">
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-ink-muted">Итоговый бюджет заказа</span>
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-md bg-white border border-ink/15 text-ink">KZT (₸)</span>
+                            </div>
+
+                            <div id="calc-total-price" class="font-editorial font-bold text-4xl sm:text-5xl text-ink tabular-nums">
+                                10 000 ₸
+                            </div>
+
+                            <!-- Полоса распределения средств -->
+                            <div class="space-y-2 pt-1">
+                                <div class="w-full h-3.5 rounded-full bg-white border border-ink/15 overflow-hidden flex">
+                                    <div id="split-bar-specialist" class="bg-pine h-full transition-all duration-300" style="width: 75%"></div>
+                                    <div id="split-bar-agency" class="bg-ochre h-full transition-all duration-300" style="width: 25%"></div>
+                                </div>
+                                <div class="flex justify-between text-xs font-bold">
+                                    <span class="text-pine">75% — Исполнителю</span>
+                                    <span class="text-ochre-dark">25% — Агентству</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-2xl p-4 border border-ink/10 space-y-2.5 text-sm tabular-nums">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-ink-muted font-medium">Выплата специалисту (75%):</span>
+                                    <span id="calc-specialist-payout" class="font-extrabold text-pine text-base">7 500 ₸</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-ink-muted font-medium">Доля агентства и кураторство (25%):</span>
+                                    <span id="calc-agency-share" class="font-bold text-ochre-dark">2 500 ₸</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <button type="button" onclick="submitOrderToBoard()" class="btn-ochre w-full py-4 px-5 rounded-2xl bg-ochre hover:bg-ochre-dark text-white font-bold text-sm sm:text-base transition shadow-[0_3px_0_#9A4310]">
+                                Разместить заказ в кабинете исполнителя
+                            </button>
+                            <p class="text-[11px] text-ink-soft text-center">
+                                Задача появится в разделе «Кабинет исполнителя» с расчётом 75% выплаты
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ===================================================================== -->
+        <!-- РАЗДЕЛ 2: ОБУЧЕНИЕ (4 МОДУЛЯ + ИНТЕРАКТИВНАЯ ПРОВЕРКА)              -->
+        <!-- ===================================================================== -->
+        <section id="view-academy" class="panel-reveal hidden space-y-8">
+            
+            <div class="studio-surface bg-paper-card rounded-3xl p-7 sm:p-9 border border-ink/15 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="space-y-2.5 max-w-2xl">
+                    <span class="text-xs font-bold uppercase tracking-widest text-pine">Подготовка специалистов • Верификация IT-Hub</span>
+                    <h1 class="font-editorial font-bold text-3xl sm:text-4xl text-ink">Учебный маршрут перед выходом на заказы</h1>
+                    <p class="text-sm sm:text-base text-ink-muted leading-relaxed">
+                        Четыре коротких практических модуля: от цифровой гигиены и правил работы с данными до разметки для ИИ, модерации и базового дизайна. Отметьте прохождение или пройдите мини-проверку внутри модуля.
+                    </p>
+                </div>
+
+                <div class="bg-paper rounded-2xl p-5 border border-ink/15 min-w-[270px] space-y-2.5">
+                    <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-ink-muted">
+                        <span>Готовность к заказам</span>
+                        <span id="academy-percent-label" class="text-pine text-sm font-extrabold">75%</span>
+                    </div>
+                    <div class="w-full h-3 rounded-full bg-paper-tint border border-ink/10 overflow-hidden">
+                        <div id="academy-progress-fill" class="bg-pine h-full transition-all duration-300" style="width: 75%"></div>
+                    </div>
+                    <p id="academy-status-caption" class="text-xs text-ink-muted">
+                        Пройдено 3 из 4 модулей. Завершите 4-й модуль для статуса выпускника.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Сетка 4 модулей -->
+            <div id="modules-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+
+        </section>
+
+
+        <!-- ===================================================================== -->
+        <!-- РАЗДЕЛ 3: КАБИНЕТ ИСПОЛНИТЕЛЯ (БИРЖА, В РАБОТЕ, БАЛАНС, ПОРТФОЛИО)  -->
+        <!-- ===================================================================== -->
+        <section id="view-specialist" class="panel-reveal hidden space-y-8">
+
+            <!-- Профиль и финансовый блок -->
+            <div class="studio-surface bg-paper-card rounded-3xl p-7 sm:p-9 border border-ink/15 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="flex items-start sm:items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-pine text-white flex items-center justify-center font-editorial font-bold text-2xl shrink-0">
+                        МБ
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="font-editorial font-bold text-2xl sm:text-3xl text-ink">Марат Бектасов</h1>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-pine-light text-pine border border-pine/20">
+                                Верифицированный исполнитель
+                            </span>
+                        </div>
+                        <p class="text-sm text-ink-muted">Удалённый формат • Разметка данных, модерация контента, базовый дизайн</p>
+                        <p class="text-xs text-ink-soft font-medium">
+                            Сдано заказов: <strong id="spec-completed-count" class="text-ink">2</strong> • Выплата по модели агентства: <strong class="text-pine">75%</strong>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-paper rounded-2xl p-5 border border-ink/15 flex items-center justify-between sm:justify-end gap-6">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted block">Накоплено на счёте (75%)</span>
+                        <span id="spec-balance-display" class="font-editorial font-bold text-3xl sm:text-4xl text-pine tabular-nums">14 250 ₸</span>
+                    </div>
+                    <button type="button" onclick="requestPayoutDemo()" class="btn-pine px-4 py-3 rounded-xl bg-pine hover:bg-pine-dark text-white text-xs sm:text-sm font-bold transition whitespace-nowrap">
+                        Вывести средства
+                    </button>
+                </div>
+            </div>
+
+            <!-- Активные задачи в работе -->
+            <div id="active-tasks-wrapper" class="hidden space-y-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-ochre"></span>
+                    <h2 class="font-editorial font-bold text-2xl sm:text-3xl text-ink">В работе (<span id="active-tasks-count">0</span>)</h2>
+                </div>
+                <div id="active-tasks-list" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+            </div>
+
+            <!-- Биржа доступных микрозадач -->
+            <div class="space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-editorial font-bold text-2xl sm:text-3xl text-ink">Доступные микрозадачи</h2>
+                        <p class="text-sm text-ink-muted">Выберите трек, возьмите задачу в работу и отметьте выполнение после проверки</p>
+                    </div>
+
+                    <!-- Фильтры по трекам -->
+                    <div class="flex flex-wrap gap-2" role="group" aria-label="Фильтр по направлению задач">
+                        <button type="button" data-track="all" onclick="setTrackFilter('all')" class="track-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-ink text-white transition">Все треки</button>
+                        <button type="button" data-track="labeling" onclick="setTrackFilter('labeling')" class="track-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-paper-card border border-ink/15 text-ink hover:bg-paper-tint transition">Разметка ИИ</button>
+                        <button type="button" data-track="moderation" onclick="setTrackFilter('moderation')" class="track-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-paper-card border border-ink/15 text-ink hover:bg-paper-tint transition">Модерация</button>
+                        <button type="button" data-track="design" onclick="setTrackFilter('design')" class="track-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-paper-card border border-ink/15 text-ink hover:bg-paper-tint transition">Дизайн</button>
+                    </div>
+                </div>
+
+                <div id="board-tasks-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+            </div>
+
+            <!-- Портфолио выполненных задач -->
+            <div class="space-y-4 pt-4 border-t border-ink/15">
+                <div>
+                    <h2 class="font-editorial font-bold text-2xl sm:text-3xl text-ink">Выполненные задачи и портфолио</h2>
+                    <p class="text-xs sm:text-sm text-ink-muted">История сданных коммерческих заказов с начислением 75% вознаграждения</p>
+                </div>
+                <div id="portfolio-history-list" class="studio-surface bg-paper-card rounded-2xl border border-ink/15 divide-y divide-ink/10"></div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ПОДВАЛ -->
+    <footer class="border-t border-ink/15 bg-paper-tint mt-16 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-ink-muted">
+            <div class="flex items-center gap-2">
+                <span class="font-editorial font-bold text-xl text-ink">Опора</span>
+                <span>• Инклюзивное B2B-агентство удалённых задач</span>
+            </div>
+            <div>
+                Разметка ИИ • Модерация контента • Базовый дизайн • Модель выплат 75% исполнителю
+            </div>
+        </div>
+    </footer>
+
+    <!-- МОДАЛЬНОЕ ОКНО ОБУЧЕНИЯ И МИНИ-ПРОВЕРКИ -->
+    <div id="module-modal" class="fixed inset-0 z-50 hidden bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-paper-card rounded-3xl max-w-xl w-full p-6 sm:p-8 border border-ink/25 shadow-2xl space-y-5 my-8">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <span id="modal-mod-badge" class="text-xs font-bold uppercase tracking-widest text-pine">Модуль 1</span>
+                    <h3 id="modal-mod-title" class="font-editorial font-bold text-2xl sm:text-3xl text-ink mt-1">Название модуля</h3>
+                </div>
+                <button type="button" onclick="closeModuleModal()" class="w-9 h-9 rounded-xl bg-paper border border-ink/15 text-ink font-bold flex items-center justify-center hover:bg-paper-tint">
+                    ✕
+                </button>
+            </div>
+
+            <div class="bg-paper rounded-2xl p-4 border border-ink/10 space-y-2">
+                <p class="text-xs font-bold uppercase tracking-wider text-ink-soft">Конспект и план видеоурока (<span id="modal-mod-duration">08:00</span>)</p>
+                <p id="modal-mod-brief" class="text-sm text-ink-muted leading-relaxed"></p>
+            </div>
+
+            <div id="modal-mod-check" class="space-y-3 bg-ochre-light/50 rounded-2xl p-4 border border-ochre/25">
+                <p id="modal-mod-question" class="text-sm font-bold text-ink"></p>
+                <div id="modal-mod-options" class="space-y-2"></div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row justify-end gap-2.5 pt-2">
+                <button type="button" onclick="closeModuleModal()" class="px-4 py-2.5 rounded-xl border border-ink/20 text-sm font-bold text-ink hover:bg-paper">
+                    Закрыть
+                </button>
+                <button type="button" onclick="verifyAndCompleteModule()" class="btn-pine px-5 py-2.5 rounded-xl bg-pine hover:bg-pine-dark text-white text-sm font-bold transition">
+                    Проверить и отметить пройденным
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- ДАННЫЕ ПРИЛОЖЕНИЯ ---
+        const oporaApp = {
+            view: 'clients',
+            highContrast: false,
+            trackFilter: 'all',
+            activeModalModuleId: null,
+            balance: 14250,
+
+            calculator: {
+                service: 'labeling',
+                volume: 400,
+                services: {
+                    labeling: {
+                        name: 'Разметка данных для ИИ',
+                        shortTrack: 'Разметка ИИ',
+                        pricePerUnit: 25,
+                        unitLabel: 'единиц',
+                        min: 50,
+                        max: 5000,
+                        step: 50,
+                        defaultVol: 400
+                    },
+                    moderation: {
+                        name: 'Контент-модерация',
+                        shortTrack: 'Модерация',
+                        pricePerUnit: 15,
+                        unitLabel: 'единиц',
+                        min: 100,
+                        max: 10000,
+                        step: 100,
+                        defaultVol: 600
+                    },
+                    design: {
+                        name: 'Базовый дизайн',
+                        shortTrack: 'Дизайн',
+                        pricePerUnit: 1500,
+                        unitLabel: 'макетов',
+                        min: 1,
+                        max: 80,
+                        step: 1,
+                        defaultVol: 4
+                    }
+                }
+            },
+
+            modules: [
+                {
+                    id: 1,
+                    code: 'Модуль 01',
+                    title: 'Удалённая работа и цифровая безопасность',
+                    duration: '08:00',
+                    completed: true,
+                    brief: 'Как устроен удалённый график, работа с таблицами и документами, соблюдение конфиденциальности данных заказчика и коммуникация с куратором.',
+                    question: 'Контрольный вопрос: как поступать с рабочими файлами и данными клиента?',
+                    options: [
+                        'Работать только в рамках регламента и не передавать данные третьим лицам',
+                        'Скачивать базы на личные чаты для удобства'
+                    ],
+                    correctIndex: 0
+                },
+                {
+                    id: 2,
+                    code: 'Модуль 02',
+                    title: 'Разметка данных для обучения ИИ',
+                    duration: '11:00',
+                    completed: true,
+                    brief: 'Основы разметки текстов и изображений: точные границы объектов (bounding boxes), единые теги и разбор типичных ошибок новичков.',
+                    question: 'Контрольный вопрос: что важно при выделении объекта рамкой на фото?',
+                    options: [
+                        'Точно очертить границы объекта без лишнего фона',
+                        'Обвести половину экрана для надёжности'
+                    ],
+                    correctIndex: 0
+                },
+                {
+                    id: 3,
+                    code: 'Модуль 03',
+                    title: 'Контент-модерация по чек-листу',
+                    duration: '09:00',
+                    completed: true,
+                    brief: 'Проверка отзывов, комментариев и карточек на спам, несоответствие правилам площадки и спорные формулировки с передачей сложных случаев куратору.',
+                    question: 'Контрольный вопрос: чем руководствуется модератор при оценке записи?',
+                    options: [
+                        'Утверждённым чек-листом и правилами заказчика',
+                        'Личными симпатиями к автору текста'
+                    ],
+                    correctIndex: 0
+                },
+                {
+                    id: 4,
+                    code: 'Модуль 04',
+                    title: 'Базовый коммерческий дизайн в шаблонах',
+                    duration: '12:00',
+                    completed: false,
+                    brief: 'Сборка понятных карточек товаров и простых баннеров: выравнивание по сетке, читаемый контрастный текст и аккуратная подача товара.',
+                    question: 'Контрольный вопрос: главное требование к тексту на карточке товара?',
+                    options: [
+                        'Читаемость, контраст и отсутствие визуального шума',
+                        'Как можно больше мелкого текста разными шрифтами'
+                    ],
+                    correctIndex: 0
+                }
+            ],
+
+            tasks: [
+                {
+                    id: 'op-101',
+                    track: 'labeling',
+                    trackLabel: 'Разметка ИИ',
+                    title: 'Классификация 300 обращений клиентов по темам',
+                    client: 'ТОО «Сарыарка Сервис»',
+                    volume: '300 текстов',
+                    payout: 5625,
+                    status: 'available'
+                },
+                {
+                    id: 'op-102',
+                    track: 'moderation',
+                    trackLabel: 'Модерация',
+                    title: 'Проверка 400 отзывов и комментариев по чек-листу',
+                    client: 'Маркетплейс «Тенгри Март»',
+                    volume: '400 записей',
+                    payout: 4500,
+                    status: 'available'
+                },
+                {
+                    id: 'op-103',
+                    track: 'design',
+                    trackLabel: 'Дизайн',
+                    title: 'Оформление 3 карточек товара (термосы) по шаблону',
+                    client: 'ИП «Жетысу Дом»',
+                    volume: '3 макета',
+                    payout: 3375,
+                    status: 'available'
+                },
+                {
+                    id: 'op-104',
+                    track: 'labeling',
+                    trackLabel: 'Разметка ИИ',
+                    title: 'Выделение объектов на 200 фото для модели учёта',
+                    client: 'ТОО «Алатау Вижн»',
+                    volume: '200 фото',
+                    payout: 3750,
+                    status: 'available'
+                }
+            ],
+
+            completedPortfolio: [
+                {
+                    title: 'Разметка 350 строк датасета (тональность откликов)',
+                    client: 'ТОО «Каспий Аналитика»',
+                    payout: 6560,
+                    date: 'Проверено куратором'
+                },
+                {
+                    title: 'Модерация 500 карточек каталога и баннер',
+                    client: 'ТОО «Север Торг»',
+                    payout: 7690,
+                    date: 'Проверено куратором'
+                }
+            ]
+        };
+
+        // --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
+        function formatKzt(value) {
+            return Math.round(Number(value) || 0).toLocaleString('ru-RU') + ' ₸';
+        }
+
+        function showToast(text, tone = 'pine') {
+            const stack = document.getElementById('opora-toast-stack');
+            const item = document.createElement('div');
+            const borderTone = tone === 'ochre' ? 'border-l-4 border-ochre' : 'border-l-4 border-pine';
+            item.className = `pointer-events-auto bg-ink text-white ${borderTone} px-4 py-3.5 rounded-2xl shadow-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-200`;
+            item.innerHTML = `
+                <span>${text}</span>
+                <button type="button" onclick="this.parentElement.remove()" class="text-white/70 hover:text-white font-bold">✕</button>
+            `;
+            stack.appendChild(item);
+            setTimeout(() => {
+                if (item.parentElement) item.remove();
+            }, 3800);
+        }
+
+        // --- НАВИГАЦИЯ И РЕЖИМ ДОСТУПНОСТИ ---
+        function switchView(viewName) {
+            oporaApp.view = viewName;
+            ['clients', 'academy', 'specialist'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+                const pill = document.getElementById(`nav-${v}`);
+                if (v === viewName) {
+                    pill.className = 'nav-pill px-4 py-2 rounded-xl text-sm font-bold transition whitespace-nowrap bg-pine text-white shadow-xs flex items-center gap-2';
+                } else {
+                    pill.className = 'nav-pill px-4 py-2 rounded-xl text-sm font-bold transition whitespace-nowrap text-ink-muted hover:text-ink flex items-center gap-2';
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function scrollToOrderCalculator() {
+            switchView('clients');
+            setTimeout(() => {
+                const el = document.getElementById('order-calculator-block');
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 60);
+        }
+
+        function toggleHighContrast() {
+            oporaApp.highContrast = !oporaApp.highContrast;
+            document.body.classList.toggle('high-contrast', oporaApp.highContrast);
+            const btn = document.getElementById('contrast-toggle-btn');
+            const label = document.getElementById('contrast-toggle-label');
+            if (btn) btn.setAttribute('aria-pressed', String(oporaApp.highContrast));
+            if (label) {
+                label.textContent = oporaApp.highContrast ? 'Обычный вид страницы' : 'Крупный шрифт и контраст';
+            }
+            showToast(
+                oporaApp.highContrast ? 'Включён высокий контраст и крупный шрифт' : 'Возвращён стандартный студийный вид',
+                'pine'
+            );
+        }
+
+        // --- КАЛЬКУЛЯТОР B2B И СОЗДАНИЕ ЗАДАЧИ ---
+        function setCalculatorService(serviceKey) {
+            const cfg = oporaApp.calculator.services[serviceKey];
+            if (!cfg) return;
+            oporaApp.calculator.service = serviceKey;
+            oporaApp.calculator.volume = cfg.defaultVol;
+
+            ['labeling', 'moderation', 'design'].forEach(key => {
+                const btn = document.getElementById(`srv-btn-${key}`);
+                if (key === serviceKey) {
+                    btn.className = 'srv-selector p-3.5 rounded-2xl border-2 border-pine bg-pine-light/60 text-left transition';
+                } else {
+                    btn.className = 'srv-selector p-3.5 rounded-2xl border border-ink/15 bg-paper hover:border-ink/35 text-left transition';
+                }
+            });
+
+            const rangeEl = document.getElementById('calc-volume-range');
+            const numEl = document.getElementById('calc-volume-num');
+            rangeEl.min = cfg.min;
+            rangeEl.max = cfg.max;
+            rangeEl.step = cfg.step;
+            rangeEl.value = cfg.defaultVol;
+            numEl.value = cfg.defaultVol;
+
+            document.getElementById('calc-unit-text').textContent = cfg.unitLabel;
+            document.getElementById('range-min-label').textContent = cfg.min.toLocaleString('ru-RU');
+            document.getElementById('range-mid-label').textContent = Math.round((cfg.min + cfg.max) / 2).toLocaleString('ru-RU');
+            document.getElementById('range-max-label').textContent = cfg.max.toLocaleString('ru-RU');
+
+            renderCalculator();
+        }
+
+        function quickPickService(serviceKey) {
+            setCalculatorService(serviceKey);
+            const el = document.getElementById('order-calculator-block');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function updateCalculatorVolume(rawValue) {
+            let val = parseInt(rawValue, 10);
+            if (isNaN(val) || val < 1) val = 1;
+            if (val > 50000) val = 50000;
+            oporaApp.calculator.volume = val;
+
+            const rangeEl = document.getElementById('calc-volume-range');
+            const numEl = document.getElementById('calc-volume-num');
+            if (document.activeElement !== numEl) numEl.value = val;
+            if (document.activeElement !== rangeEl) rangeEl.value = Math.min(val, Number(rangeEl.max));
+
+            renderCalculator();
+        }
+
+        function renderCalculator() {
+            const cfg = oporaApp.calculator.services[oporaApp.calculator.service];
+            const total = oporaApp.calculator.volume * cfg.pricePerUnit;
+            const specialistShare = Math.round(total * 0.75);
+            const agencyShare = total - specialistShare;
+
+            document.getElementById('calc-total-price').textContent = formatKzt(total);
+            document.getElementById('calc-specialist-payout').textContent = formatKzt(specialistShare);
+            document.getElementById('calc-agency-share').textContent = formatKzt(agencyShare);
+        }
+
+        function submitOrderToBoard() {
+            const cfg = oporaApp.calculator.services[oporaApp.calculator.service];
+            const total = oporaApp.calculator.volume * cfg.pricePerUnit;
+            const specialistShare = Math.round(total * 0.75);
+
+            const companyVal = document.getElementById('order-company-input').value.trim();
+            const titleVal = document.getElementById('order-title-input').value.trim();
+
+            const company = companyVal || 'ТОО «Партнёр KZ»';
+            const title = titleVal || `${cfg.name}: ${oporaApp.calculator.volume} ${cfg.unitLabel}`;
+
+            oporaApp.tasks.unshift({
+                id: 'op-' + Date.now(),
+                track: oporaApp.calculator.service,
+                trackLabel: cfg.shortTrack,
+                title,
+                client: company,
+                volume: `${oporaApp.calculator.volume} ${cfg.unitLabel}`,
+                payout: specialistShare,
+                status: 'available'
+            });
+
+            document.getElementById('order-company-input').value = '';
+            document.getElementById('order-title-input').value = '';
+
+            renderSpecialistBoard();
+            showToast(`Заказ добавлен в «Кабинет исполнителя». Выплата специалисту: ${formatKzt(specialistShare)}`, 'pine');
+        }
+
+        // --- ОБУЧЕНИЕ (4 МОДУЛЯ) ---
+        function renderAcademy() {
+            const grid = document.getElementById('modules-grid');
+            grid.innerHTML = '';
+
+            const doneCount = oporaApp.modules.filter(m => m.completed).length;
+            const totalCount = oporaApp.modules.length;
+            const pct = Math.round((doneCount / totalCount) * 100);
+
+            document.getElementById('academy-counter-pill').textContent = `${doneCount}/${totalCount}`;
+            document.getElementById('academy-percent-label').textContent = `${pct}%`;
+            document.getElementById('academy-progress-fill').style.width = `${pct}%`;
+            document.getElementById('academy-status-caption').textContent =
+                doneCount === totalCount
+                    ? 'Все 4 модуля пройдены — профиль готов к коммерческим заказам.'
+                    : `Пройдено ${doneCount} из ${totalCount} модулей. Откройте урок для проверки.`;
+
+            oporaApp.modules.forEach(mod => {
+                const card = document.createElement('article');
+                card.className = 'studio-surface bg-paper-card rounded-3xl p-6 sm:p-7 border border-ink/15 flex flex-col justify-between space-y-5';
+                card.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full ${mod.completed ? 'bg-pine-light text-pine' : 'bg-ochre-light text-ochre-dark'}">
+                                ${mod.code} • ${mod.duration}
+                            </span>
+                            <span class="text-xs font-bold ${mod.completed ? 'text-pine' : 'text-ink-soft'}">
+                                ${mod.completed ? '✓ Пройден' : 'Не пройден'}
+                            </span>
+                        </div>
+                        <h3 class="font-editorial font-bold text-2xl text-ink">${mod.title}</h3>
+                        <p class="text-sm text-ink-muted leading-relaxed">${mod.brief}</p>
+                    </div>
+                    <div class="pt-4 border-t border-ink/10 flex items-center justify-between gap-3">
+                        <button type="button" onclick="openModuleModal(${mod.id})" class="px-4 py-2.5 rounded-xl bg-paper hover:bg-paper-tint border border-ink/20 text-xs font-bold text-ink transition">
+                            ${mod.completed ? 'Открыть конспект и тест' : 'Пройти модуль'}
+                        </button>
+                        <button type="button" onclick="toggleModuleDone(${mod.id})" class="text-xs font-bold ${mod.completed ? 'text-ink-soft hover:text-ink' : 'text-pine hover:underline'}">
+                            ${mod.completed ? 'Сбросить отметку' : 'Отметить готовым'}
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function toggleModuleDone(modId) {
+            const mod = oporaApp.modules.find(m => m.id === modId);
+            if (!mod) return;
+            mod.completed = !mod.completed;
+            renderAcademy();
+            showToast(mod.completed ? `Модуль «${mod.title}» отмечен пройденным` : `Отметка модуля «${mod.title}» снята`, 'pine');
+        }
+
+        function openModuleModal(modId) {
+            const mod = oporaApp.modules.find(m => m.id === modId);
+            if (!mod) return;
+            oporaApp.activeModalModuleId = modId;
+
+            document.getElementById('modal-mod-badge').textContent = mod.code;
+            document.getElementById('modal-mod-title').textContent = mod.title;
+            document.getElementById('modal-mod-duration').textContent = mod.duration;
+            document.getElementById('modal-mod-brief').textContent = mod.brief;
+            document.getElementById('modal-mod-question').textContent = mod.question;
+
+            const optsWrap = document.getElementById('modal-mod-options');
+            optsWrap.innerHTML = '';
+            mod.options.forEach((opt, idx) => {
+                const checkedAttr = mod.completed && idx === mod.correctIndex ? 'checked' : '';
+                const row = document.createElement('label');
+                row.className = 'flex items-start gap-2.5 text-sm text-ink cursor-pointer bg-white/80 p-3 rounded-xl border border-ink/10';
+                row.innerHTML = `
+                    <input type="radio" name="mod-quiz-choice" value="${idx}" ${checkedAttr} class="mt-1 accent-pine">
+                    <span>${opt}</span>
+                `;
+                optsWrap.appendChild(row);
+            });
+
+            document.getElementById('module-modal').classList.remove('hidden');
+        }
+
+        function closeModuleModal() {
+            document.getElementById('module-modal').classList.add('hidden');
+            oporaApp.activeModalModuleId = null;
+        }
+
+        function verifyAndCompleteModule() {
+            const mod = oporaApp.modules.find(m => m.id === oporaApp.activeModalModuleId);
+            if (!mod) return;
+            const chosen = document.querySelector('input[name="mod-quiz-choice"]:checked');
+            if (!chosen) {
+                showToast('Выберите один из вариантов ответа', 'ochre');
+                return;
+            }
+            if (parseInt(chosen.value, 10) !== mod.correctIndex) {
+                showToast('Есть неточность в ответе — сверьтесь с регламентом и попробуйте снова', 'ochre');
+                return;
+            }
+            mod.completed = true;
+            closeModuleModal();
+            renderAcademy();
+            showToast(`Отлично! Модуль «${mod.title}» зачтён`, 'pine');
+        }
+
+        // --- КАБИНЕТ ИСПОЛНИТЕЛЯ ---
+        function setTrackFilter(track) {
+            oporaApp.trackFilter = track;
+            document.querySelectorAll('.track-filter-btn').forEach(btn => {
+                if (btn.dataset.track === track) {
+                    btn.className = 'track-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-ink text-white transition';
+                } else {
+                    btn.className = 'track-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-paper-card border border-ink/15 text-ink hover:bg-paper-tint transition';
+                }
+            });
+            renderSpecialistBoard();
+        }
+
+        function claimTask(taskId) {
+            const task = oporaApp.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            task.status = 'active';
+            renderSpecialistBoard();
+            showToast(`Задача взята в работу: ${task.title}`, 'pine');
+        }
+
+        function completeTask(taskId) {
+            const idx = oporaApp.tasks.findIndex(t => t.id === taskId);
+            if (idx === -1) return;
+            const [task] = oporaApp.tasks.splice(idx, 1);
+            oporaApp.balance += task.payout;
+            oporaApp.completedPortfolio.unshift({
+                title: task.title,
+                client: task.client,
+                payout: task.payout,
+                date: 'Выполнено сегодня'
+            });
+            renderSpecialistBoard();
+            showToast(`Задача сдана! Начислено ${formatKzt(task.payout)} (75% от заказа)`, 'pine');
+        }
+
+        function requestPayoutDemo() {
+            if (oporaApp.balance <= 0) {
+                showToast('На счёте пока нет средств для вывода', 'ochre');
+                return;
+            }
+            showToast(`Заявка на вывод ${formatKzt(oporaApp.balance)} сформирована в демо-режиме`, 'pine');
+        }
+
+        function renderSpecialistBoard() {
+            document.getElementById('spec-balance-display').textContent = formatKzt(oporaApp.balance);
+            document.getElementById('header-balance-pill').textContent = formatKzt(oporaApp.balance);
+            document.getElementById('spec-completed-count').textContent = String(oporaApp.completedPortfolio.length);
+
+            // Задачи в работе
+            const activeTasks = oporaApp.tasks.filter(t => t.status === 'active');
+            const activeWrapper = document.getElementById('active-tasks-wrapper');
+            const activeList = document.getElementById('active-tasks-list');
+            document.getElementById('active-tasks-count').textContent = String(activeTasks.length);
+
+            if (activeTasks.length > 0) {
+                activeWrapper.classList.remove('hidden');
+                activeList.innerHTML = '';
+                activeTasks.forEach(task => {
+                    const el = document.createElement('div');
+                    el.className = 'studio-surface bg-ochre-light/55 rounded-2xl p-5 border-2 border-ochre/40 flex flex-col justify-between gap-4';
+                    el.innerHTML = `
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between text-xs font-bold">
+                                <span class="text-ochre-dark uppercase tracking-wider">${task.trackLabel}</span>
+                                <span class="text-ink">${task.volume}</span>
+                            </div>
+                            <h3 class="font-bold text-base text-ink">${task.title}</h3>
+                            <p class="text-xs text-ink-muted">Заказчик: ${task.client}</p>
+                        </div>
+                        <div class="flex items-center justify-between pt-3 border-t border-ink/10">
+                            <span class="font-extrabold text-base text-pine tabular-nums">+ ${formatKzt(task.payout)}</span>
+                            <button type="button" onclick="completeTask('${task.id}')" class="btn-pine px-4 py-2.5 rounded-xl bg-pine hover:bg-pine-dark text-white text-xs font-bold transition">
+                                Отметить выполненной
+                            </button>
+                        </div>
+                    `;
+                    activeList.appendChild(el);
+                });
+            } else {
+                activeWrapper.classList.add('hidden');
+            }
+
+            // Доступные задачи
+            const boardList = document.getElementById('board-tasks-list');
+            boardList.innerHTML = '';
+            const visibleAvailable = oporaApp.tasks.filter(t =>
+                t.status === 'available' && (oporaApp.trackFilter === 'all' || t.track === oporaApp.trackFilter)
+            );
+
+            if (visibleAvailable.length === 0) {
+                boardList.innerHTML = `
+                    <div class="col-span-full studio-surface bg-paper-card rounded-2xl p-8 border border-ink/15 text-center text-sm text-ink-muted">
+                        В этом треке пока нет свободных задач. Выберите «Все треки» или добавьте заказ в разделе «Заказчикам».
+                    </div>
+                `;
+            } else {
+                visibleAvailable.forEach(task => {
+                    const card = document.createElement('article');
+                    card.className = 'studio-surface bg-paper-card rounded-3xl p-6 border border-ink/15 flex flex-col justify-between gap-5';
+                    card.innerHTML = `
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold px-3 py-1 rounded-full bg-paper-tint text-ink border border-ink/10">${task.trackLabel}</span>
+                                <span class="text-xs font-semibold text-ink-soft">${task.volume}</span>
+                            </div>
+                            <h3 class="font-bold text-lg text-ink leading-snug">${task.title}</h3>
+                            <p class="text-xs text-ink-muted">Заказчик: <strong class="text-ink">${task.client}</strong></p>
+                        </div>
+                        <div class="pt-4 border-t border-ink/10 flex items-center justify-between gap-3">
+                            <div>
+                                <span class="text-[11px] text-ink-soft block">Выплата (75%)</span>
+                                <span class="text-lg font-extrabold text-pine tabular-nums">${formatKzt(task.payout)}</span>
+                            </div>
+                            <button type="button" onclick="claimTask('${task.id}')" class="px-4 py-2.5 rounded-xl bg-paper hover:bg-paper-tint border border-ink/25 text-xs font-bold text-ink transition">
+                                Взять в работу
+                            </button>
+                        </div>
+                    `;
+                    boardList.appendChild(card);
+                });
+            }
+
+            // Портфолио выполненных задач
+            const portfolioList = document.getElementById('portfolio-history-list');
+            portfolioList.innerHTML = '';
+            oporaApp.completedPortfolio.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+                row.innerHTML = `
+                    <div>
+                        <p class="font-bold text-sm text-ink">${item.title}</p>
+                        <p class="text-xs text-ink-muted">${item.client} • ${item.date}</p>
+                    </div>
+                    <span class="text-sm font-extrabold text-pine tabular-nums">+ ${formatKzt(item.payout)}</span>
+                `;
+                portfolioList.appendChild(row);
+            });
+        }
+
+        // --- СТАРТ ПРИЛОЖЕНИЯ ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCalculator();
+            renderAcademy();
+            renderSpecialistBoard();
+        });
+    </script>
+</body>
+</html>
