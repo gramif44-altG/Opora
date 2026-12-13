@@ -1,0 +1,2576 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURA INCLUSIVE — Корпоративная B2B-платформа и система управления проектами</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Manrope"', 'sans-serif'],
+                        sans: ['"DM Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        aura: {
+                            navy: '#0B1B44',
+                            navyHover: '#14295E',
+                            royal: '#3F63F3',
+                            royalHover: '#2D50E0',
+                            green: '#1B5E20',
+                            greenSurface: '#EEF6EF',
+                            paper: '#F8F7F2',
+                            border: '#E2E0D8',
+                            muted: '#4E576A',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --base-scale: 100%;
+        }
+        html {
+            font-size: var(--base-scale);
+            scroll-behavior: smooth;
+        }
+        body {
+            background-color: #F8F7F2;
+            color: #0B1B44;
+            font-family: 'DM Sans', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        h1, h2, h3, h4, .font-display, .tabular-nums {
+            font-family: 'Manrope', sans-serif;
+            font-variant-numeric: tabular-nums;
+        }
+        html.font-enlarged {
+            --base-scale: 115%;
+        }
+
+        /* Режим высокого контраста (WCAG AAA) */
+        body.high-contrast {
+            background-color: #FFFFFF !important;
+            color: #000000 !important;
+        }
+        body.high-contrast .surface-card,
+        body.high-contrast header,
+        body.high-contrast footer,
+        body.high-contrast .bg-aura-paper,
+        body.high-contrast .bg-white,
+        body.high-contrast .bg-aura-greenSurface {
+            background-color: #FFFFFF !important;
+            color: #000000 !important;
+            border: 2px solid #000000 !important;
+            box-shadow: none !important;
+        }
+        body.high-contrast .text-aura-muted {
+            color: #000000 !important;
+        }
+        body.high-contrast .bg-aura-navy {
+            background-color: #000000 !important;
+            color: #FFFF00 !important;
+            border: 2px solid #000000 !important;
+        }
+        body.high-contrast .bg-aura-royal,
+        body.high-contrast .bg-aura-green {
+            background-color: #000000 !important;
+            color: #FFFFFF !important;
+            border: 2px solid #000000 !important;
+        }
+
+        /* Режим подсветки фокус-навигации */
+        body.focus-ring-mode *:focus {
+            outline: 3px solid #3F63F3 !important;
+            outline-offset: 2px !important;
+        }
+
+        /* Слайдер объема */
+        input[type="range"].aura-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 5px;
+            background: #E2E0D8;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"].aura-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #0B1B44;
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 1px 4px rgba(11, 27, 68, 0.35);
+            cursor: pointer;
+        }
+        input[type="range"].aura-slider::-webkit-slider-thumb:hover {
+            background: #3F63F3;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-aura-royal/15 selection:text-aura-navy">
+
+    <!-- Уведомления (Toast Stack) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none" aria-live="polite"></div>
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ ДОСТУПНОСТИ И СТАТУСА СИСТЕМЫ -->
+    <div class="bg-aura-navy text-white border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-3 text-white/85">
+                <span class="inline-flex items-center gap-1.5">
+                    <span id="db-mode-indicator" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span id="db-mode-label">База данных: Локальный реестр + Supabase Ready</span>
+                </span>
+                <span class="hidden md:inline text-white/30">|</span>
+                <span class="hidden md:inline text-white/75">B2B-эскроу модель: 78% специалисту / 22% операционный фонд</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Панель доступности">
+                <button type="button" id="btn-a11y-font" onclick="toggleFontScale()" aria-pressed="false"
+                    class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 font-display font-bold transition">
+                    Масштаб 115%
+                </button>
+                <button type="button" id="btn-a11y-contrast" onclick="toggleHighContrast()" aria-pressed="false"
+                    class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 font-medium transition">
+                    Высокий контраст
+                </button>
+                <button type="button" id="btn-a11y-focus" onclick="toggleFocusNavigation()" aria-pressed="false"
+                    class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 font-medium transition">
+                    Контур фокуса
+                </button>
+                <button type="button" onclick="resetPlatformData()"
+                    class="px-2.5 py-1 rounded bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition" title="Сбросить локальную базу к исходным данным">
+                    Сброс БД
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ГЛАВНАЯ ШАПКА САЙТА -->
+    <header class="sticky top-0 z-40 bg-aura-paper/95 backdrop-blur-md border-b border-aura-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3.5 gap-3.5">
+
+                <!-- Логотип AURA INCLUSIVE по брендбуку -->
+                <div class="flex items-center justify-between">
+                    <button type="button" onclick="switchView('business')" class="flex items-center gap-3.5 text-left focus:outline-none">
+                        <svg viewBox="0 0 64 56" class="w-10 h-9 shrink-0" aria-hidden="true">
+                            <path d="M26.2 4.5 C28.5 0.8 35.5 0.8 37.8 4.5 L59.5 41.5 C61.2 44.3 59.1 48 55.8 48 L47.2 48 C45.4 48 43.8 47 42.9 45.4 L32 25.8 L21.1 45.4 C20.2 47 18.6 48 16.8 48 L8.2 48 C4.9 48 2.8 44.3 4.5 41.5 L26.2 4.5 Z" fill="#0B1B44"/>
+                            <path d="M32 32.5 C32.9 38.8 34.4 40.3 40.8 41.2 C34.4 42.1 32.9 43.6 32 50 C31.1 43.6 29.6 42.1 23.2 41.2 C29.6 40.3 31.1 38.8 32 32.5 Z" fill="#1B5E20"/>
+                        </svg>
+                        <span class="h-8 w-[1.5px] bg-aura-navy/20"></span>
+                        <div class="leading-none">
+                            <div class="font-display font-extrabold text-xl tracking-[0.06em] text-aura-navy">AURA</div>
+                            <div class="font-sans font-normal text-xs tracking-[0.18em] text-aura-navy mt-0.5">INCLUSIVE</div>
+                        </div>
+                    </button>
+
+                    <!-- Кнопка входа на мобильных -->
+                    <div id="auth-slot-mobile" class="lg:hidden"></div>
+                </div>
+
+                <!-- Навигация по 4 рабочим контурам -->
+                <nav class="flex items-center gap-1 bg-white p-1 rounded-xl border border-aura-border overflow-x-auto" aria-label="Разделы системы">
+                    <button type="button" id="tab-business" onclick="switchView('business')"
+                        class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-display font-bold transition whitespace-nowrap bg-aura-navy text-white">
+                        Платформа B2B
+                    </button>
+                    <button type="button" id="tab-academy" onclick="switchView('academy')"
+                        class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-display font-bold transition whitespace-nowrap text-aura-muted hover:text-aura-navy flex items-center gap-2">
+                        <span>Академия</span>
+                        <span id="nav-academy-progress" class="px-1.5 py-0.5 text-[11px] rounded bg-aura-paper border border-aura-border text-aura-navy">3/4</span>
+                    </button>
+                    <button type="button" id="tab-specialist" onclick="switchView('specialist')"
+                        class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-display font-bold transition whitespace-nowrap text-aura-muted hover:text-aura-navy flex items-center gap-2">
+                        <span>Биржа задач</span>
+                        <span id="nav-balance-pill" class="px-1.5 py-0.5 text-[11px] rounded bg-aura-greenSurface text-aura-green font-extrabold">23 400 ₸</span>
+                    </button>
+                    <button type="button" id="tab-admin" onclick="requestAdminAccess()"
+                        class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-display font-bold transition whitespace-nowrap text-aura-muted hover:text-aura-navy flex items-center gap-2">
+                        <span>CRM Администратора</span>
+                        <span id="nav-admin-badge" class="px-1.5 py-0.5 text-[11px] rounded bg-aura-royal/15 text-aura-royal font-extrabold">2</span>
+                    </button>
+                </nav>
+
+                <!-- Блок аккаунта / Вход на десктопе -->
+                <div id="auth-slot-desktop" class="hidden lg:flex items-center gap-2.5"></div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+
+        <!-- ======================================================================= -->
+        <!-- 1. ПЛАТФОРМА B2B (ГЛАВНАЯ + КАЛЬКУЛЯТОР + ВЕРИФИЦИРОВАННЫЕ КЕЙСЫ)       -->
+        <!-- ======================================================================= -->
+        <section id="view-business" class="space-y-12">
+
+            <!-- Корпоративный Hero-блок -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+                <div class="lg:col-span-7 surface-card bg-white rounded-2xl p-7 sm:p-10 border border-aura-border flex flex-col justify-between space-y-8">
+                    <div class="space-y-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-aura-paper border border-aura-border text-xs font-display font-bold uppercase tracking-wider text-aura-navy">
+                            <span>B2B-агентство цифровых микрозадач • Казахстан</span>
+                        </div>
+
+                        <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-[42px] leading-[1.14] tracking-tight text-aura-navy">
+                            Коммерческий аутсорсинг микрозадач с двойным контролем качества
+                        </h1>
+
+                        <p class="text-base text-aura-muted leading-relaxed">
+                            AURA INCLUSIVE формирует распределённые команды подготовленных специалистов с физическими ограничениями. Заказчик получает готовый коммерческий результат по договору (разметка данных для ML-моделей, контент-модерация, дизайн карточек маркетплейсов), а исполнитель — легальную удалённую занятость и прямую выплату 78% от бюджета заказа.
+                        </p>
+                    </div>
+
+                    <!-- Ключевые показатели -->
+                    <div class="grid grid-cols-3 gap-4 pt-6 border-t border-aura-border">
+                        <div>
+                            <div class="font-display font-extrabold text-2xl sm:text-3xl text-aura-navy tabular-nums">78%</div>
+                            <div class="text-xs text-aura-muted mt-0.5">Прямой гонорар исполнителя</div>
+                        </div>
+                        <div>
+                            <div class="font-display font-extrabold text-2xl sm:text-3xl text-aura-navy tabular-nums">99.2%</div>
+                            <div class="text-xs text-aura-muted mt-0.5">Точность после QA-проверки</div>
+                        </div>
+                        <div>
+                            <div id="hero-verified-specialists" class="font-display font-extrabold text-2xl sm:text-3xl text-aura-green tabular-nums">14</div>
+                            <div class="text-xs text-aura-muted mt-0.5">Верифицированных специалистов</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <button type="button" onclick="scrollToCalculator()"
+                            class="px-6 py-3.5 rounded-xl bg-aura-navy hover:bg-aura-navyHover text-white font-display font-bold text-sm transition">
+                            Рассчитать и разместить B2B-заказ
+                        </button>
+                        <button type="button" onclick="openAuthModal('signup', 'specialist')"
+                            class="px-6 py-3.5 rounded-xl bg-white hover:bg-aura-paper text-aura-navy border border-aura-border font-display font-bold text-sm transition">
+                            Регистрация специалиста
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Правая колонка: Тарифная матрица услуг -->
+                <div class="lg:col-span-5 surface-card bg-white rounded-2xl p-7 sm:p-9 border border-aura-border flex flex-col justify-between space-y-6">
+                    <div class="border-b border-aura-border pb-4">
+                        <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-royal">Спецификация услуг</span>
+                        <h2 class="font-display font-extrabold text-2xl text-aura-navy mt-1">Направления исполнения</h2>
+                    </div>
+
+                    <div class="divide-y divide-aura-border">
+                        <div class="py-4 first:pt-0 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="font-display font-bold text-base text-aura-navy">Разметка данных для ИИ</span>
+                                <span class="font-display font-extrabold text-sm text-aura-navy tabular-nums">150 ₸ / ед.</span>
+                            </div>
+                            <p class="text-xs text-aura-muted leading-relaxed">Аннотация изображений (bounding boxes, полигоны) в CVAT/Label Studio, классификация текстовых корпусов.</p>
+                            <button type="button" onclick="selectServicePreset('ai_labeling')" class="text-xs font-display font-bold text-aura-royal hover:underline pt-0.5">
+                                Перейти к расчёту →
+                            </button>
+                        </div>
+
+                        <div class="py-4 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="font-display font-bold text-base text-aura-navy">Контент-модерация</span>
+                                <span class="font-display font-extrabold text-sm text-aura-navy tabular-nums">80 ₸ / ед.</span>
+                            </div>
+                            <p class="text-xs text-aura-muted leading-relaxed">Проверка отзывов, карточек продавцов и комментариев по формализованному чек-листу площадки.</p>
+                            <button type="button" onclick="selectServicePreset('moderation')" class="text-xs font-display font-bold text-aura-royal hover:underline pt-0.5">
+                                Перейти к расчёту →
+                            </button>
+                        </div>
+
+                        <div class="py-4 last:pb-0 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="font-display font-bold text-base text-aura-navy">Коммерческий дизайн</span>
+                                <span class="font-display font-extrabold text-sm text-aura-navy tabular-nums">3 500 ₸ / макет</span>
+                            </div>
+                            <p class="text-xs text-aura-muted leading-relaxed">Инфографика карточек товаров для Kaspi.kz и Wildberries, ретушь фона, адаптация рекламных форматов.</p>
+                            <button type="button" onclick="selectServicePreset('design')" class="text-xs font-display font-bold text-aura-royal hover:underline pt-0.5">
+                                Перейти к расчёту →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ИНТЕРАКТИВНЫЙ B2B-КАЛЬКУЛЯТОР И СОЗДАНИЕ ЗАЯВКИ -->
+            <div id="b2b-calculator-section" class="surface-card bg-white rounded-2xl p-7 sm:p-10 border border-aura-border">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+
+                    <div class="lg:col-span-7 space-y-6">
+                        <div class="border-b border-aura-border pb-4">
+                            <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-royal">Конфигуратор заказа</span>
+                            <h2 class="font-display font-extrabold text-2xl text-aura-navy mt-1">Расчёт стоимости и публикация задачи</h2>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="block text-xs font-display font-bold uppercase tracking-wider text-aura-muted">1. Категория работ</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <button type="button" id="calc-srv-ai_labeling" onclick="selectServicePreset('ai_labeling')"
+                                    class="calc-srv-btn p-3.5 rounded-xl border-2 border-aura-navy bg-aura-paper text-left transition">
+                                    <div class="font-display font-bold text-sm text-aura-navy">Разметка для ИИ</div>
+                                    <div class="text-xs text-aura-muted mt-0.5">150 ₸ / объект</div>
+                                </button>
+                                <button type="button" id="calc-srv-moderation" onclick="selectServicePreset('moderation')"
+                                    class="calc-srv-btn p-3.5 rounded-xl border border-aura-border bg-white hover:bg-aura-paper text-left transition">
+                                    <div class="font-display font-bold text-sm text-aura-navy">Модерация</div>
+                                    <div class="text-xs text-aura-muted mt-0.5">80 ₸ / запись</div>
+                                </button>
+                                <button type="button" id="calc-srv-design" onclick="selectServicePreset('design')"
+                                    class="calc-srv-btn p-3.5 rounded-xl border border-aura-border bg-white hover:bg-aura-paper text-left transition">
+                                    <div class="font-display font-bold text-sm text-aura-navy">Дизайн карточек</div>
+                                    <div class="text-xs text-aura-muted mt-0.5">3 500 ₸ / макет</div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="p-5 rounded-xl bg-aura-paper border border-aura-border space-y-3">
+                            <div class="flex items-center justify-between gap-4">
+                                <label for="calc-qty-input" class="font-display font-bold text-sm text-aura-navy">
+                                    2. Объём партии (<span id="calc-unit-label">объектов</span>)
+                                </label>
+                                <input id="calc-qty-input" type="number" min="1" max="50000" value="100" oninput="updateCalcQuantity(this.value)"
+                                    class="w-28 px-3 py-1.5 rounded-lg border border-aura-border bg-white text-right font-display font-extrabold text-aura-navy tabular-nums focus:outline-none focus:border-aura-navy">
+                            </div>
+                            <input id="calc-qty-slider" type="range" min="10" max="1000" step="10" value="100" oninput="updateCalcQuantity(this.value)"
+                                class="w-full aura-slider">
+                            <div class="flex justify-between text-xs text-aura-muted tabular-nums">
+                                <span id="calc-min-lbl">10</span>
+                                <span id="calc-mid-lbl">505</span>
+                                <span id="calc-max-lbl">1 000</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="b2b-company-name" class="block text-xs font-display font-bold uppercase tracking-wider text-aura-muted mb-1.5">Организация / БИН или ИП *</label>
+                                <input id="b2b-company-name" type="text" placeholder="ТОО «Qazaq AI Systems»"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-aura-border bg-white text-sm text-aura-navy focus:outline-none focus:border-aura-navy">
+                            </div>
+                            <div>
+                                <label for="b2b-contact-info" class="block text-xs font-display font-bold uppercase tracking-wider text-aura-muted mb-1.5">Телефон или Email координатора *</label>
+                                <input id="b2b-contact-info" type="text" placeholder="+7 701 000 00 00 / ops@company.kz"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-aura-border bg-white text-sm text-aura-navy focus:outline-none focus:border-aura-navy">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="b2b-task-brief" class="block text-xs font-display font-bold uppercase tracking-wider text-aura-muted mb-1.5">Техническое задание и ссылка на материалы</label>
+                            <textarea id="b2b-task-brief" rows="2" placeholder="Укажите формат выходных данных (JSON, CSV, PNG) и ссылку на облачную папку..."
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-aura-border bg-white text-sm text-aura-navy focus:outline-none focus:border-aura-navy"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 bg-aura-paper rounded-2xl p-6 sm:p-8 border border-aura-border flex flex-col justify-between space-y-6">
+                        <div class="space-y-5">
+                            <div class="flex items-center justify-between border-b border-aura-border pb-3">
+                                <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-muted">Финансовая смета</span>
+                                <span id="calc-eta-badge" class="px-2.5 py-1 rounded bg-white border border-aura-border text-xs font-display font-bold text-aura-navy">Срок: 1–2 рабочих дня</span>
+                            </div>
+
+                            <div>
+                                <span class="text-xs text-aura-muted block">Итого по договору (без НДС)</span>
+                                <div id="calc-total-kzt" class="font-display font-extrabold text-4xl text-aura-navy tabular-nums mt-1">
+                                    15 000 ₸
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <div class="w-full h-2.5 rounded-full bg-white border border-aura-border overflow-hidden flex">
+                                    <div class="bg-aura-green h-full" style="width: 78%"></div>
+                                    <div class="bg-aura-royal h-full" style="width: 22%"></div>
+                                </div>
+                                <div class="flex justify-between text-xs font-display font-bold">
+                                    <span class="text-aura-green">78% — Выплата специалисту</span>
+                                    <span class="text-aura-royal">22% — Агентство</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-xl p-4 border border-aura-border space-y-2.5 text-sm tabular-nums">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-aura-muted">Фонд оплаты исполнителя (78%):</span>
+                                    <span id="calc-spec-kzt" class="font-display font-extrabold text-aura-green">11 700 ₸</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-aura-muted">Операционное сопровождение (22%):</span>
+                                    <span id="calc-agency-kzt" class="font-display font-bold text-aura-royal">3 300 ₸</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <button type="button" onclick="createB2BOrderFromCalculator()"
+                                class="w-full py-3.5 px-5 rounded-xl bg-aura-navy hover:bg-aura-navyHover text-white font-display font-bold text-sm transition">
+                                Опубликовать B2B-заказ
+                            </button>
+                            <p class="text-[11px] text-aura-muted text-center">
+                                Заявка регистрируется в CRM и поступает на биржу верифицированных исполнителей
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- РЕЕСТР ВЫПОЛНЕННЫХ КОММЕРЧЕСКИХ ПРОЕКТОВ -->
+            <div class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-green">Аудит исполнения</span>
+                        <h2 class="font-display font-extrabold text-2xl text-aura-navy mt-1">Завершённые B2B-контракты</h2>
+                    </div>
+                    <span class="text-xs text-aura-muted">Обновляется автоматически после приёмки работ в CRM</span>
+                </div>
+
+                <div class="surface-card bg-white rounded-2xl border border-aura-border overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-aura-paper border-b border-aura-border text-[11px] font-display font-bold uppercase tracking-wider text-aura-muted">
+                                    <th class="py-3.5 px-5">ID</th>
+                                    <th class="py-3.5 px-5">Заказчик</th>
+                                    <th class="py-3.5 px-5">Направление</th>
+                                    <th class="py-3.5 px-5">Описание объёма</th>
+                                    <th class="py-3.5 px-5 text-right">Бюджет</th>
+                                    <th class="py-3.5 px-5 text-right">Статус</th>
+                                </tr>
+                            </thead>
+                            <tbody id="public-cases-tbody" class="divide-y divide-aura-border text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ======================================================================= -->
+        <!-- 2. АКАДЕМИЯ (4 МОДУЛЯ ОБУЧЕНИЯ + ТЕСТИРОВАНИЕ + СЕРТИФИКАЦИЯ IT-HUB)    -->
+        <!-- ======================================================================= -->
+        <section id="view-academy" class="hidden space-y-8">
+
+            <div class="surface-card bg-white rounded-2xl p-7 sm:p-9 border border-aura-border flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="space-y-2 max-w-2xl">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-royal">Программа подготовки • IT-Hub</span>
+                        <span id="academy-status-pill" class="px-2.5 py-0.5 rounded text-xs font-display font-bold bg-amber-50 text-amber-900 border border-amber-200">
+                            Статус: Стажёр
+                        </span>
+                    </div>
+                    <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-aura-navy">
+                        Академия цифровых компетенций
+                    </h1>
+                    <p class="text-sm text-aura-muted leading-relaxed">
+                        Для допуска к коммерческим B2B-заказам необходимо пройти 4 практических модуля, сдать контрольные тесты и прикрепить ссылки на выполненные задания. Все отправки проверяются координатором в CRM.
+                    </p>
+                </div>
+
+                <div class="bg-aura-paper rounded-xl p-5 border border-aura-border min-w-[270px] space-y-3">
+                    <div class="flex items-center justify-between text-xs font-display font-bold uppercase tracking-wider text-aura-muted">
+                        <span>Прогресс сертификации</span>
+                        <span id="academy-progress-label" class="text-aura-navy font-extrabold">3 / 4</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-white border border-aura-border overflow-hidden">
+                        <div id="academy-progress-bar" class="bg-aura-green h-full transition-all duration-300" style="width: 75%"></div>
+                    </div>
+                    <button type="button" id="btn-open-certificate" onclick="openCertificateModal()"
+                        class="w-full py-2.5 px-4 rounded-xl bg-aura-navy text-white font-display font-bold text-xs transition disabled:opacity-40 disabled:cursor-not-allowed">
+                        Сформировать сертификат
+                    </button>
+                </div>
+            </div>
+
+            <div id="academy-modules-container" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+
+        </section>
+
+
+        <!-- ======================================================================= -->
+        <!-- 3. БИРЖА ЗАДАЧ И КАБИНЕТ СПЕЦИАЛИСТА                                    -->
+        <!-- ======================================================================= -->
+        <section id="view-specialist" class="hidden space-y-8">
+
+            <div class="surface-card bg-white rounded-2xl p-7 sm:p-9 border border-aura-border flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="flex items-start sm:items-center gap-4">
+                    <div id="spec-avatar-initials" class="w-12 h-12 rounded-xl bg-aura-navy text-white flex items-center justify-center font-display font-extrabold text-lg shrink-0">
+                        АС
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <h1 id="spec-display-name" class="font-display font-extrabold text-2xl text-aura-navy">Айгерим Сатыбалдиева</h1>
+                            <span id="spec-verification-pill" class="px-2.5 py-0.5 rounded text-xs font-display font-bold bg-amber-50 text-amber-900 border border-amber-200">
+                                Стажёр (3/4)
+                            </span>
+                        </div>
+                        <p id="spec-meta-line" class="text-xs text-aura-muted">
+                            Формат: Удалённо • Рейтинг качества: 4.95 / 5.00
+                        </p>
+                        <div class="pt-1">
+                            <button type="button" id="btn-quick-verify" onclick="quickVerifyCurrentUser()" class="text-xs font-display font-bold text-aura-royal hover:underline">
+                                Завершить верификацию для тестирования биржи
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-aura-paper rounded-xl p-5 border border-aura-border flex items-center justify-between sm:justify-end gap-6">
+                    <div>
+                        <span class="text-[11px] font-display font-bold uppercase tracking-wider text-aura-muted block">Баланс к выплате (78%)</span>
+                        <span id="spec-balance-amount" class="font-display font-extrabold text-3xl text-aura-green tabular-nums">23 400 ₸</span>
+                    </div>
+                    <button type="button" onclick="requestPayout()"
+                        class="px-4 py-2.5 rounded-xl bg-aura-navy hover:bg-aura-navyHover text-white text-xs font-display font-bold transition whitespace-nowrap">
+                        Запросить выплату
+                    </button>
+                </div>
+            </div>
+
+            <!-- Фильтры биржи -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-2" role="tablist">
+                    <button type="button" id="spec-tab-available" onclick="setSpecTaskFilter('available')"
+                        class="px-4 py-2 rounded-xl text-xs font-display font-bold bg-aura-navy text-white transition">
+                        Доступные (<span id="cnt-available">0</span>)
+                    </button>
+                    <button type="button" id="spec-tab-in_progress" onclick="setSpecTaskFilter('in_progress')"
+                        class="px-4 py-2 rounded-xl text-xs font-display font-bold bg-white border border-aura-border text-aura-navy hover:bg-aura-paper transition">
+                        В работе (<span id="cnt-in_progress">0</span>)
+                    </button>
+                    <button type="button" id="spec-tab-in_review" onclick="setSpecTaskFilter('in_review')"
+                        class="px-4 py-2 rounded-xl text-xs font-display font-bold bg-white border border-aura-border text-aura-navy hover:bg-aura-paper transition">
+                        На проверке (<span id="cnt-in_review">0</span>)
+                    </button>
+                    <button type="button" id="spec-tab-completed" onclick="setSpecTaskFilter('completed')"
+                        class="px-4 py-2 rounded-xl text-xs font-display font-bold bg-white border border-aura-border text-aura-navy hover:bg-aura-paper transition">
+                        Завершённые (<span id="cnt-completed">0</span>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Карточки задач -->
+            <div id="specialist-tasks-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+            <!-- Реестр начислений и портфолио -->
+            <div class="surface-card bg-white rounded-2xl border border-aura-border overflow-hidden">
+                <div class="p-6 border-b border-aura-border">
+                    <h2 class="font-display font-extrabold text-lg text-aura-navy">Подтверждённое портфолио и журнал начислений</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-aura-paper border-b border-aura-border text-[11px] font-display font-bold uppercase tracking-wider text-aura-muted">
+                                <th class="py-3 px-6">Код задачи</th>
+                                <th class="py-3 px-6">Заказчик</th>
+                                <th class="py-3 px-6">Выполненная работа</th>
+                                <th class="py-3 px-6 text-right">Начислено (78%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="specialist-ledger-tbody" class="divide-y divide-aura-border text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ======================================================================= -->
+        <!-- 4. CRM АДМИНИСТРАТОРА (РЕЕСТР ПОЛЬЗОВАТЕЛЕЙ + ОЧЕРЕДИ QA + ИНТЕГРАЦИИ)  -->
+        <!-- ======================================================================= -->
+        <section id="view-admin" class="hidden space-y-8">
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-royal">Панель управления координатора и вице-капитана</span>
+                    <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-aura-navy mt-1">CRM-система, реестр пользователей и контроль качества</h1>
+                </div>
+                <div class="flex flex-wrap gap-2.5">
+                    <button type="button" onclick="openModal('modal-integrations')"
+                        class="px-4 py-2.5 rounded-xl bg-white hover:bg-aura-paper border border-aura-border text-aura-navy font-display font-bold text-xs transition">
+                        Настройки Supabase и Telegram
+                    </button>
+                    <button type="button" onclick="openModal('modal-admin-order')"
+                        class="px-4 py-2.5 rounded-xl bg-aura-navy hover:bg-aura-navyHover text-white font-display font-bold text-xs transition">
+                        + Добавить B2B-заказ
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 KPI карточки -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="surface-card bg-white rounded-2xl p-5 border border-aura-border">
+                    <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-muted">Зарегистрировано в базе</span>
+                    <div id="kpi-users-total" class="font-display font-extrabold text-3xl text-aura-navy mt-2 tabular-nums">5</div>
+                    <span class="text-xs text-aura-muted mt-1 block">Специалисты и B2B-клиенты</span>
+                </div>
+                <div class="surface-card bg-white rounded-2xl p-5 border border-aura-border">
+                    <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-muted">Оборот B2B-контрактов</span>
+                    <div id="kpi-total-turnover" class="font-display font-extrabold text-3xl text-aura-navy mt-2 tabular-nums">30 000 ₸</div>
+                    <span class="text-xs text-aura-muted mt-1 block">Закрытые сделки</span>
+                </div>
+                <div class="surface-card bg-white rounded-2xl p-5 border border-aura-border">
+                    <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-green">Выплачено специалистам (78%)</span>
+                    <div id="kpi-paid-specialists" class="font-display font-extrabold text-3xl text-aura-green mt-2 tabular-nums">23 400 ₸</div>
+                    <span class="text-xs text-aura-muted mt-1 block">Прямой доход участников</span>
+                </div>
+                <div class="surface-card bg-white rounded-2xl p-5 border border-aura-border">
+                    <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-royal">Фонд агентства (22%)</span>
+                    <div id="kpi-agency-fund" class="font-display font-extrabold text-3xl text-aura-royal mt-2 tabular-nums">6 600 ₸</div>
+                    <span class="text-xs text-aura-muted mt-1 block">Операционная устойчивость</span>
+                </div>
+            </div>
+
+            <!-- РЕЕСТР ЗАРЕГИСТРИРОВАННЫХ ПОЛЬЗОВАТЕЛЕЙ (USER DIRECTORY CRM) -->
+            <div class="surface-card bg-white rounded-2xl border border-aura-border overflow-hidden">
+                <div class="p-6 border-b border-aura-border flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-display font-extrabold text-lg text-aura-navy">Реестр зарегистрированных пользователей</h2>
+                        <p class="text-xs text-aura-muted mt-0.5">Полный учёт всех регистраций через Google, телефон (SMS) и Email с выгрузкой в Excel/CSV</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <input id="crm-user-search" type="text" oninput="renderAdminUsersTable()" placeholder="Поиск по имени, телефону или email..."
+                            class="px-3.5 py-2 rounded-xl border border-aura-border bg-aura-paper text-xs text-aura-navy w-60 focus:outline-none focus:border-aura-navy">
+                        <select id="crm-user-role-filter" onchange="renderAdminUsersTable()"
+                            class="px-3 py-2 rounded-xl border border-aura-border bg-aura-paper text-xs font-display font-bold text-aura-navy">
+                            <option value="all">Все роли</option>
+                            <option value="specialist">Специалисты</option>
+                            <option value="business">B2B-заказчики</option>
+                            <option value="admin">Администраторы</option>
+                        </select>
+                        <button type="button" onclick="exportUsersToCSV()"
+                            class="px-4 py-2 rounded-xl bg-aura-green hover:opacity-95 text-white font-display font-bold text-xs transition">
+                            Экспорт CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-aura-paper border-b border-aura-border text-[11px] font-display font-bold uppercase tracking-wider text-aura-muted">
+                                <th class="py-3.5 px-5">Пользователь</th>
+                                <th class="py-3.5 px-5">Контакты (Телефон / Email)</th>
+                                <th class="py-3.5 px-5">Способ входа</th>
+                                <th class="py-3.5 px-5">Роль</th>
+                                <th class="py-3.5 px-5">Дата регистрации</th>
+                                <th class="py-3.5 px-5">Статус</th>
+                                <th class="py-3.5 px-5 text-right">Управление</th>
+                            </tr>
+                        </thead>
+                        <tbody id="crm-users-tbody" class="divide-y divide-aura-border text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ДВЕ ОЧЕРЕДИ КОНТРОЛЯ КАЧЕСТВА (QA) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Очередь 1: Проверка практических заданий Академии -->
+                <div class="surface-card bg-white rounded-2xl p-6 border border-aura-border space-y-4">
+                    <div class="flex items-center justify-between border-b border-aura-border pb-3.5">
+                        <div>
+                            <h2 class="font-display font-extrabold text-base sm:text-lg text-aura-navy">Очередь проверки Академии</h2>
+                            <p class="text-xs text-aura-muted">Верификация практических работ учеников</p>
+                        </div>
+                        <span id="admin-hw-badge" class="px-2.5 py-1 rounded bg-aura-royal/10 text-aura-royal font-display font-extrabold text-xs">1</span>
+                    </div>
+                    <div id="admin-homework-queue" class="space-y-3.5"></div>
+                </div>
+
+                <!-- Очередь 2: Приёмка коммерческих B2B-заказов -->
+                <div class="surface-card bg-white rounded-2xl p-6 border border-aura-border space-y-4">
+                    <div class="flex items-center justify-between border-b border-aura-border pb-3.5">
+                        <div>
+                            <h2 class="font-display font-extrabold text-base sm:text-lg text-aura-navy">Приёмка B2B-заказов (QA)</h2>
+                            <p class="text-xs text-aura-muted">Подтверждение сдачи и начисление 78% специалисту</p>
+                        </div>
+                        <span id="admin-tasks-badge" class="px-2.5 py-1 rounded bg-aura-greenSurface text-aura-green font-display font-extrabold text-xs">1</span>
+                    </div>
+                    <div id="admin-tasks-queue" class="space-y-3.5"></div>
+                </div>
+            </div>
+
+            <!-- ЖУРНАЛ АУДИТА СОБЫТИЙ СИСТЕМЫ -->
+            <div class="surface-card bg-white rounded-2xl p-6 border border-aura-border space-y-3">
+                <h2 class="font-display font-extrabold text-base text-aura-navy">Журнал аудита действий (Audit Log)</h2>
+                <div id="admin-audit-log" class="divide-y divide-aura-border text-xs text-aura-muted max-h-56 overflow-y-auto"></div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- ПОДВАЛ -->
+    <footer class="border-t border-aura-border bg-white mt-14 py-7">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <svg viewBox="0 0 64 56" class="w-7 h-6 shrink-0" aria-hidden="true">
+                    <path d="M26.2 4.5 C28.5 0.8 35.5 0.8 37.8 4.5 L59.5 41.5 C61.2 44.3 59.1 48 55.8 48 L47.2 48 C45.4 48 43.8 47 42.9 45.4 L32 25.8 L21.1 45.4 C20.2 47 18.6 48 16.8 48 L8.2 48 C4.9 48 2.8 44.3 4.5 41.5 L26.2 4.5 Z" fill="#0B1B44"/>
+                    <path d="M32 32.5 C32.9 38.8 34.4 40.3 40.8 41.2 C34.4 42.1 32.9 43.6 32 50 C31.1 43.6 29.6 42.1 23.2 41.2 C29.6 40.3 31.1 38.8 32 32.5 Z" fill="#1B5E20"/>
+                </svg>
+                <span class="font-display font-extrabold text-xs tracking-wider text-aura-navy">AURA INCLUSIVE</span>
+                <span class="text-xs text-aura-muted hidden md:inline">• Инклюзивная B2B-платформа и система верификации</span>
+            </div>
+            <div class="text-xs text-aura-muted">
+                Республика Казахстан • Распределение бюджета: 78% специалисту / 22% фонду развития
+            </div>
+        </div>
+    </footer>
+
+    <!-- ======================================================================= -->
+    <!-- МОДАЛЬНОЕ ОКНО АВТОРИЗАЦИИ (GOOGLE OAUTH + SMS OTP ПО ТЕЛЕФОНУ + EMAIL) -->
+    <!-- ======================================================================= -->
+    <div id="modal-auth" class="fixed inset-0 z-50 hidden bg-aura-navy/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 border border-aura-border shadow-2xl space-y-5 my-8">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-royal">Единый аккаунт AURA INCLUSIVE</span>
+                    <h3 id="auth-modal-title" class="font-display font-extrabold text-2xl text-aura-navy mt-1">Вход и регистрация</h3>
+                </div>
+                <button type="button" onclick="closeModal('modal-auth')" class="w-8 h-8 rounded-lg bg-aura-paper border border-aura-border font-bold text-aura-navy">✕</button>
+            </div>
+
+            <!-- Выбор роли при регистрации -->
+            <div class="space-y-1.5">
+                <label class="block text-xs font-display font-bold uppercase tracking-wider text-aura-muted">Роль в системе</label>
+                <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-aura-paper border border-aura-border">
+                    <button type="button" id="auth-role-specialist" onclick="setAuthRole('specialist')"
+                        class="py-2 px-3 rounded-lg text-xs font-display font-bold bg-aura-navy text-white transition">
+                        Я специалист
+                    </button>
+                    <button type="button" id="auth-role-business" onclick="setAuthRole('business')"
+                        class="py-2 px-3 rounded-lg text-xs font-display font-bold text-aura-muted hover:text-aura-navy transition">
+                        Я заказчик (B2B)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Кнопка Google OAuth 2.0 -->
+            <button type="button" onclick="handleGoogleSignIn()"
+                class="w-full py-3 px-4 rounded-xl bg-white hover:bg-aura-paper border border-aura-border text-aura-navy font-display font-bold text-sm flex items-center justify-center gap-3 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                    <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                </svg>
+                <span>Продолжить с Google</span>
+            </button>
+
+            <div class="relative flex items-center justify-center">
+                <span class="border-t border-aura-border w-full"></span>
+                <span class="bg-white px-3 text-[11px] font-display font-bold uppercase tracking-wider text-aura-muted">или</span>
+                <span class="border-t border-aura-border w-full"></span>
+            </div>
+
+            <!-- Переключатель Телефон (SMS) / Email -->
+            <div class="flex gap-2 border-b border-aura-border pb-2 text-xs font-display font-bold">
+                <button type="button" id="auth-method-phone-tab" onclick="switchAuthMethod('phone')" class="text-aura-navy border-b-2 border-aura-navy pb-1.5">
+                    По номеру телефона (SMS)
+                </button>
+                <button type="button" id="auth-method-email-tab" onclick="switchAuthMethod('email')" class="text-aura-muted hover:text-aura-navy pb-1.5 ml-4">
+                    По Email и паролю
+                </button>
+            </div>
+
+            <!-- Форма по телефону + 6-значный OTP код -->
+            <div id="auth-form-phone" class="space-y-3">
+                <div>
+                    <label for="auth-phone-fullname" class="block text-xs font-display font-bold text-aura-muted mb-1">ФИО или название компании *</label>
+                    <input id="auth-phone-fullname" type="text" placeholder="Данияр Сериков"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-aura-border bg-aura-paper text-sm text-aura-navy">
+                </div>
+                <div>
+                    <label for="auth-phone-input" class="block text-xs font-display font-bold text-aura-muted mb-1">Номер телефона (Казахстан) *</label>
+                    <input id="auth-phone-input" type="tel" placeholder="+7 707 555 44 33"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-aura-border bg-aura-paper text-sm text-aura-navy tabular-nums">
+                </div>
+
+                <div id="auth-otp-step" class="hidden space-y-2 p-3.5 rounded-xl bg-aura-paper border border-aura-border">
+                    <div class="flex items-center justify-between">
+                        <label for="auth-otp-code" class="text-xs font-display font-bold text-aura-navy">Код из SMS (6 цифр)</label>
+                        <span id="auth-otp-hint" class="text-[11px] font-display font-bold text-aura-royal">Демо-код: 482910</span>
+                    </div>
+                    <input id="auth-otp-code" type="text" maxlength="6" placeholder="482910"
+                        class="w-full px-3.5 py-2 rounded-lg border border-aura-border bg-white text-center font-display font-extrabold tracking-[0.3em] text-base text-aura-navy">
+                </div>
+
+                <button type="button" id="btn-phone-auth-action" onclick="handlePhoneAuthStep()"
+                    class="w-full py-3 px-4 rounded-xl bg-aura-navy hover:bg-aura-navyHover text-white font-display font-bold text-sm transition">
+                    Получить код подтверждения
+                </button>
+            </div>
+
+            <!-- Форма по Email -->
+            <div id="auth-form-email" class="hidden space-y-3">
+                <div>
+                    <label for="auth-email-fullname" class="block text-xs font-display font-bold text-aura-muted mb-1">ФИО или компания *</label>
+                    <input id="auth-email-fullname" type="text" placeholder="Алина Нурланова"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-aura-border bg-aura-paper text-sm text-aura-navy">
+                </div>
+                <div>
+                    <label for="auth-email-input" class="block text-xs font-display font-bold text-aura-muted mb-1">Корпоративный или личный Email *</label>
+                    <input id="auth-email-input" type="email" placeholder="name@example.kz"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-aura-border bg-aura-paper text-sm text-aura-navy">
+                </div>
+                <div>
+                    <label for="auth-email-phone-opt" class="block text-xs font-display font-bold text-aura-muted mb-1">Контактный телефон</label>
+                    <input id="auth-email-phone-opt" type="tel" placeholder="+7 701 123 45 67"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-aura-border bg-aura-paper text-sm text-aura-navy">
+                </div>
+                <button type="button" onclick="handleEmailAuthSubmit()"
+                    class="w-full py-3 px-4 rounded-xl bg-aura-navy hover:bg-aura-navyHover text-white font-display font-bold text-sm transition">
+                    Войти / Зарегистрироваться
+                </button>
+            </div>
+
+            <!-- Быстрый вход координатора -->
+            <div class="pt-3 border-t border-aura-border flex items-center justify-between text-xs">
+                <span class="text-aura-muted">Доступ для команды проекта:</span>
+                <button type="button" onclick="loginAsCoordinatorDemo()" class="font-display font-bold text-aura-royal hover:underline">
+                    Войти как Координатор (Admin)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- МОДАЛЬНОЕ ОКНО: ДОСТУП В CRM АДМИНИСТРАТОРА (PIN-ЗАЩИТА)                -->
+    <!-- ======================================================================= -->
+    <div id="modal-admin-pin" class="fixed inset-0 z-50 hidden bg-aura-navy/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 sm:p-7 border border-aura-border shadow-2xl space-y-4">
+            <div class="flex items-start justify-between">
+                <div>
+                    <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-royal">Контроль доступа</span>
+                    <h3 class="font-display font-extrabold text-xl text-aura-navy mt-1">Вход в CRM Администратора</h3>
+                </div>
+                <button type="button" onclick="closeModal('modal-admin-pin')" class="w-8 h-8 rounded-lg bg-aura-paper border border-aura-border font-bold">✕</button>
+            </div>
+            <p class="text-xs text-aura-muted leading-relaxed">
+                Введите код доступа координатора проекта. Для демонстрации команде используйте стандартный PIN: <strong class="text-aura-navy">2026</strong>.
+            </p>
+            <input id="admin-pin-input" type="password" maxlength="6" value="2026"
+                class="w-full px-4 py-2.5 rounded-xl border border-aura-border bg-aura-paper text-center font-display font-extrabold tracking-[0.3em] text-lg text-aura-navy">
+            <button type="button" onclick="verifyAdminPin()"
+                class="w-full py-3 rounded-xl bg-aura-navy hover:bg-aura-navyHover text-white font-display font-bold text-sm transition">
+                Открыть CRM-панель
+            </button>
+        </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- МОДАЛЬНОЕ ОКНО: ИНТЕГРАЦИИ SUPABASE (БД + GOOGLE/SMS) И TELEGRAM BOT    -->
+    <!-- ======================================================================= -->
+    <div id="modal-integrations" class="fixed inset-0 z-50 hidden bg-aura-navy/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 border border-aura-border shadow-2xl space-y-5 my-8">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-royal">Облачная инфраструктура</span>
+                    <h3 class="font-display font-extrabold text-2xl text-aura-navy mt-1">Подключение Supabase и Telegram-уведомлений</h3>
+                </div>
+                <button type="button" onclick="closeModal('modal-integrations')" class="w-8 h-8 rounded-lg bg-aura-paper border border-aura-border font-bold">✕</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-3">
+                    <h4 class="font-display font-bold text-sm text-aura-navy border-b border-aura-border pb-1.5">1. Supabase (PostgreSQL + Auth)</h4>
+                    <div>
+                        <label for="cfg-sb-url" class="block text-xs font-display font-bold text-aura-muted mb-1">Project URL</label>
+                        <input id="cfg-sb-url" type="text" placeholder="https://xxxxx.supabase.co"
+                            class="w-full px-3 py-2 rounded-lg border border-aura-border bg-aura-paper text-xs text-aura-navy">
+                    </div>
+                    <div>
+                        <label for="cfg-sb-key" class="block text-xs font-display font-bold text-aura-muted mb-1">Anon Public Key</label>
+                        <input id="cfg-sb-key" type="text" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+                            class="w-full px-3 py-2 rounded-lg border border-aura-border bg-aura-paper text-xs text-aura-navy">
+                    </div>
+                    <button type="button" onclick="copySupabaseSqlSchema()"
+                        class="w-full py-2 px-3 rounded-lg bg-aura-paper hover:bg-slate-200/70 border border-aura-border text-xs font-display font-bold text-aura-navy transition">
+                        Скопировать SQL-схему таблиц для Supabase
+                    </button>
+                </div>
+
+                <div class="space-y-3">
+                    <h4 class="font-display font-bold text-sm text-aura-navy border-b border-aura-border pb-1.5">2. Telegram-бот координатора</h4>
+                    <div>
+                        <label for="cfg-tg-token" class="block text-xs font-display font-bold text-aura-muted mb-1">Bot Token (@BotFather)</label>
+                        <input id="cfg-tg-token" type="text" placeholder="123456789:AAHfiqksKZ8WmR2..."
+                            class="w-full px-3 py-2 rounded-lg border border-aura-border bg-aura-paper text-xs text-aura-navy">
+                    </div>
+                    <div>
+                        <label for="cfg-tg-chat" class="block text-xs font-display font-bold text-aura-muted mb-1">Chat ID группы</label>
+                        <input id="cfg-tg-chat" type="text" placeholder="-1001987654321"
+                            class="w-full px-3 py-2 rounded-lg border border-aura-border bg-aura-paper text-xs text-aura-navy">
+                    </div>
+                    <button type="button" onclick="testTelegramWebhook()"
+                        class="w-full py-2 px-3 rounded-lg bg-aura-paper hover:bg-slate-200/70 border border-aura-border text-xs font-display font-bold text-aura-royal transition">
+                        Проверить отправку в Telegram
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5 pt-3 border-t border-aura-border">
+                <button type="button" onclick="closeModal('modal-integrations')" class="px-4 py-2.5 rounded-xl border border-aura-border text-xs font-display font-bold">Закрыть</button>
+                <button type="button" onclick="saveCloudIntegrations()" class="px-5 py-2.5 rounded-xl bg-aura-navy text-white text-xs font-display font-bold">
+                    Сохранить и подключить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- МОДАЛЬНОЕ ОКНО: СДАЧА ВЫПОЛНЕННОГО ЗАКАЗА                               -->
+    <!-- ======================================================================= -->
+    <div id="modal-submit-work" class="fixed inset-0 z-50 hidden bg-aura-navy/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 border border-aura-border shadow-2xl space-y-4">
+            <div class="flex items-start justify-between">
+                <div>
+                    <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-green">Передача на QA-проверку</span>
+                    <h3 id="submit-work-title" class="font-display font-extrabold text-lg text-aura-navy mt-1">Сдача результата</h3>
+                </div>
+                <button type="button" onclick="closeModal('modal-submit-work')" class="w-8 h-8 rounded-lg bg-aura-paper border border-aura-border font-bold">✕</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label for="submit-work-url" class="block text-xs font-display font-bold text-aura-muted mb-1">Ссылка на файл результата *</label>
+                    <input id="submit-work-url" type="url" placeholder="https://docs.google.com/spreadsheets/..."
+                        class="w-full px-3.5 py-2 rounded-xl border border-aura-border bg-aura-paper text-sm text-aura-navy">
+                </div>
+                <div>
+                    <label for="submit-work-note" class="block text-xs font-display font-bold text-aura-muted mb-1">Примечание для координатора</label>
+                    <textarea id="submit-work-note" rows="2" placeholder="Сверено по чек-листу заказчика..."
+                        class="w-full px-3.5 py-2 rounded-xl border border-aura-border bg-aura-paper text-sm text-aura-navy"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal('modal-submit-work')" class="px-4 py-2 rounded-xl border border-aura-border text-xs font-display font-bold">Отмена</button>
+                <button type="button" onclick="confirmTaskSubmission()" class="px-5 py-2 rounded-xl bg-aura-green text-white text-xs font-display font-bold">Отправить на проверку</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- МОДАЛЬНОЕ ОКНО: ДОБАВЛЕНИЕ B2B-ЗАКАЗА ИЗ АДМИНКИ                        -->
+    <!-- ======================================================================= -->
+    <div id="modal-admin-order" class="fixed inset-0 z-50 hidden bg-aura-navy/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 border border-aura-border shadow-2xl space-y-4">
+            <div class="flex items-start justify-between">
+                <div>
+                    <span class="text-xs font-display font-bold uppercase tracking-wider text-aura-royal">CRM Координатора</span>
+                    <h3 class="font-display font-extrabold text-lg text-aura-navy mt-1">Новый B2B-контракт</h3>
+                </div>
+                <button type="button" onclick="closeModal('modal-admin-order')" class="w-8 h-8 rounded-lg bg-aura-paper border border-aura-border font-bold">✕</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label for="adm-ord-client" class="block text-xs font-display font-bold text-aura-muted mb-1">Компания-заказчик *</label>
+                    <input id="adm-ord-client" type="text" placeholder="ТОО «Alatau Tech»" class="w-full px-3.5 py-2 rounded-xl border border-aura-border bg-aura-paper text-sm">
+                </div>
+                <div>
+                    <label for="adm-ord-cat" class="block text-xs font-display font-bold text-aura-muted mb-1">Категория</label>
+                    <select id="adm-ord-cat" class="w-full px-3.5 py-2 rounded-xl border border-aura-border bg-aura-paper text-sm">
+                        <option value="Разметка для ИИ">Разметка для ИИ</option>
+                        <option value="Контент-модерация">Контент-модерация</option>
+                        <option value="Коммерческий дизайн">Коммерческий дизайн</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="adm-ord-title" class="block text-xs font-display font-bold text-aura-muted mb-1">Наименование работ *</label>
+                    <input id="adm-ord-title" type="text" placeholder="Разметка 200 объектов в CVAT" class="w-full px-3.5 py-2 rounded-xl border border-aura-border bg-aura-paper text-sm">
+                </div>
+                <div>
+                    <label for="adm-ord-budget" class="block text-xs font-display font-bold text-aura-muted mb-1">Бюджет договора (₸) *</label>
+                    <input id="adm-ord-budget" type="number" min="1000" step="500" value="25000" class="w-full px-3.5 py-2 rounded-xl border border-aura-border bg-aura-paper text-sm font-display font-bold">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal('modal-admin-order')" class="px-4 py-2 rounded-xl border border-aura-border text-xs font-display font-bold">Отмена</button>
+                <button type="button" onclick="createAdminOrder()" class="px-5 py-2 rounded-xl bg-aura-navy text-white text-xs font-display font-bold">Опубликовать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- МОДАЛЬНОЕ ОКНО: СЕРТИФИКАТ ВЫПУСКНИКА                                   -->
+    <!-- ======================================================================= -->
+    <div id="modal-certificate" class="fixed inset-0 z-50 hidden bg-aura-navy/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-7 sm:p-10 border-2 border-aura-navy shadow-2xl space-y-6 text-center relative">
+            <button type="button" onclick="closeModal('modal-certificate')" class="absolute top-4 right-4 w-8 h-8 rounded-lg bg-aura-paper border border-aura-border font-bold">✕</button>
+            <div class="flex justify-center">
+                <svg viewBox="0 0 64 56" class="w-12 h-10" aria-hidden="true">
+                    <path d="M26.2 4.5 C28.5 0.8 35.5 0.8 37.8 4.5 L59.5 41.5 C61.2 44.3 59.1 48 55.8 48 L47.2 48 C45.4 48 43.8 47 42.9 45.4 L32 25.8 L21.1 45.4 C20.2 47 18.6 48 16.8 48 L8.2 48 C4.9 48 2.8 44.3 4.5 41.5 L26.2 4.5 Z" fill="#0B1B44"/>
+                    <path d="M32 32.5 C32.9 38.8 34.4 40.3 40.8 41.2 C34.4 42.1 32.9 43.6 32 50 C31.1 43.6 29.6 42.1 23.2 41.2 C29.6 40.3 31.1 38.8 32 32.5 Z" fill="#1B5E20"/>
+                </svg>
+            </div>
+            <div class="space-y-1.5">
+                <span class="text-xs font-display font-bold uppercase tracking-[0.2em] text-aura-green">Свидетельство о верификации</span>
+                <h3 class="font-display font-extrabold text-2xl text-aura-navy">AURA INCLUSIVE ACADEMY</h3>
+                <p class="text-xs text-aura-muted">Программа подтверждена экспертами IT-Hub • Республика Казахстан</p>
+            </div>
+            <div class="py-5 px-6 rounded-xl bg-aura-paper border border-aura-border space-y-2">
+                <p class="text-xs text-aura-muted">Подтверждает квалификацию специалиста:</p>
+                <p id="cert-holder-name" class="font-display font-extrabold text-2xl text-aura-navy">Айгерим Сатыбалдиева</p>
+                <p class="text-xs text-aura-muted leading-relaxed">
+                    Специалист прошёл полный курс подготовки (цифровая безопасность, разметка данных для ИИ, контент-модерация, коммерческий дизайн) и допущен к исполнению B2B-договоров.
+                </p>
+            </div>
+            <div class="flex items-center justify-between text-xs text-aura-muted">
+                <span>Регистрационный номер: AURA-KZ-2026-084</span>
+                <span class="font-display font-bold text-aura-green">Статус: Верифицирован</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // АРХИТЕКТУРА ДАННЫХ И АВТОРИЗАЦИИ AURA INCLUSIVE
+        // =========================================================================
+        const STORAGE_KEY = 'aura_inclusive_enterprise_v2';
+        let supabaseClient = null;
+
+        const DEFAULT_STATE = {
+            activeView: 'business',
+            specFilter: 'available',
+            adminUnlocked: false,
+            currentUser: {
+                id: 'USR-102',
+                name: 'Айгерим Сатыбалдиева',
+                email: 'aigerim.s@gmail.com',
+                phone: '+7 707 412 88 19',
+                provider: 'Google',
+                role: 'specialist',
+                verified: false,
+                registeredAt: '10.12.2026, 11:24'
+            },
+            a11y: {
+                enlarged: false,
+                highContrast: false,
+                focusRing: false
+            },
+            integrations: {
+                supabaseUrl: '',
+                supabaseAnonKey: '',
+                tgToken: '',
+                tgChatId: ''
+            },
+            usersRegistry: [
+                {
+                    id: 'USR-101',
+                    name: 'Балым Координатор (Вице-капитан)',
+                    email: 'coordinator@aurainclusive.kz',
+                    phone: '+7 701 910 22 00',
+                    provider: 'Email',
+                    role: 'admin',
+                    progress: '4/4',
+                    verified: true,
+                    registeredAt: '01.12.2026, 09:00'
+                },
+                {
+                    id: 'USR-102',
+                    name: 'Айгерим Сатыбалдиева',
+                    email: 'aigerim.s@gmail.com',
+                    phone: '+7 707 412 88 19',
+                    provider: 'Google',
+                    role: 'specialist',
+                    progress: '3/4',
+                    verified: false,
+                    registeredAt: '10.12.2026, 11:24'
+                },
+                {
+                    id: 'USR-103',
+                    name: 'Ерлан Жумабеков',
+                    email: 'erlan.zhumabekov@mail.kz',
+                    phone: '+7 775 830 14 55',
+                    provider: 'Phone (SMS)',
+                    role: 'specialist',
+                    progress: '4/4',
+                    verified: true,
+                    registeredAt: '11.12.2026, 15:40'
+                },
+                {
+                    id: 'USR-104',
+                    name: 'ТОО «Nomad Vision AI» (Аскар Т.)',
+                    email: 'askar@nomadvision.kz',
+                    phone: '+7 700 321 90 10',
+                    provider: 'Google',
+                    role: 'business',
+                    progress: 'B2B-клиент',
+                    verified: true,
+                    registeredAt: '11.12.2026, 18:12'
+                },
+                {
+                    id: 'USR-105',
+                    name: 'Мадина Касымова',
+                    email: 'madina.k@gmail.com',
+                    phone: '+7 747 619 33 08',
+                    provider: 'Phone (SMS)',
+                    role: 'specialist',
+                    progress: '4/4',
+                    verified: true,
+                    registeredAt: '12.12.2026, 10:05'
+                }
+            ],
+            specialistBalance: 23400,
+            finance: {
+                totalTurnover: 30000,
+                paidSpecialists: 23400,
+                agencyFund: 6600
+            },
+            modules: [
+                {
+                    id: 1,
+                    code: 'Модуль 01',
+                    title: 'Цифровая гигиена, регламенты и NDA',
+                    duration: '08:30',
+                    status: 'approved',
+                    summary: 'Стандарты работы по B2B-договору, защита персональных данных заказчика (NDA), работа с таблицами и контроль дедлайнов.',
+                    homeworkTask: 'Заполнить контрольный лист безопасности и таблицу учёта времени.',
+                    homeworkUrl: 'https://docs.google.com/spreadsheets/d/aura-nda-01',
+                    quizPassed: true,
+                    quiz: [
+                        {
+                            q: 'Как обрабатываются конфиденциальные данные из датасета клиента?',
+                            options: [
+                                'Строго внутри рабочего контура без копирования на личные носители',
+                                'Допускается сохранение в личные мессенджеры'
+                            ],
+                            correct: 0
+                        },
+                        {
+                            q: 'Действия специалиста при обнаружении противоречия в инструкции?',
+                            options: [
+                                'Зафиксировать вопрос и согласовать с координатором до завершения партии',
+                                'Завершить партию по собственному усмотрению'
+                            ],
+                            correct: 0
+                        }
+                    ]
+                },
+                {
+                    id: 2,
+                    code: 'Модуль 02',
+                    title: 'Разметка данных для систем ИИ (Data Labeling)',
+                    duration: '11:20',
+                    status: 'approved',
+                    summary: 'Аннотация изображений (bounding boxes) в CVAT и Label Studio, классификация текстовых обращений, контроль пересечений.',
+                    homeworkTask: 'Выполнить разметку 30 контрольных изображений товаров и приложить ссылку на экспорт.',
+                    homeworkUrl: 'https://labelstud.io/projects/aura-batch-02',
+                    quizPassed: true,
+                    quiz: [
+                        {
+                            q: 'Требование к границам рамки (bounding box) вокруг целевого объекта?',
+                            options: [
+                                'Минимальный зазор по контуру объекта без захвата лишнего фона',
+                                'Свободный отступ 15–20% вокруг объекта'
+                            ],
+                            correct: 0
+                        },
+                        {
+                            q: 'Как маркируются частично перекрытые объекты на кадре?',
+                            options: [
+                                'Согласно правилу occluded в спецификации конкретного заказчика',
+                                'Исключаются из выборки'
+                            ],
+                            correct: 0
+                        }
+                    ]
+                },
+                {
+                    id: 3,
+                    code: 'Модуль 03',
+                    title: 'Контент-модерация и аудит пользовательских отзывов',
+                    duration: '09:45',
+                    status: 'approved',
+                    summary: 'Проверка карточек и комментариев по чек-листам маркетплейсов: выявление спама, ненормативной лексики и запрещённых позиций.',
+                    homeworkTask: 'Провести классификацию 40 тестовых отзывов по матрице нарушений.',
+                    homeworkUrl: 'https://docs.google.com/spreadsheets/d/aura-mod-03',
+                    quizPassed: true,
+                    quiz: [
+                        {
+                            q: 'На основании чего отклоняется отзыв покупателя?',
+                            options: [
+                                'На основании конкретного пункта регламента модерации площадки',
+                                'На основании субъективной оценки стиля автора'
+                            ],
+                            correct: 0
+                        },
+                        {
+                            q: 'Порядок действий при выявлении пограничного кейса?',
+                            options: [
+                                'Перевод записи в статус эскалации для старшего куратора',
+                                'Автоматическое одобрение записи'
+                            ],
+                            correct: 0
+                        }
+                    ]
+                },
+                {
+                    id: 4,
+                    code: 'Модуль 04',
+                    title: 'Коммерческий дизайн карточек маркетплейсов',
+                    duration: '12:15',
+                    status: 'open',
+                    summary: 'Композиционная сетка, контрастность типографики, обтравка фона и подготовка карточек для Kaspi.kz и Wildberries.',
+                    homeworkTask: 'Подготовить 2 карточки товара по бренд-гайду и прикрепить ссылку на проект в Canva/Figma.',
+                    homeworkUrl: '',
+                    quizPassed: false,
+                    quiz: [
+                        {
+                            q: 'Ключевое требование к инфографике на карточке товара Kaspi.kz?',
+                            options: [
+                                'Высокая контрастность текста и читаемость на экране смартфона',
+                                'Максимальная плотность мелкого текста по всей площади'
+                            ],
+                            correct: 0
+                        },
+                        {
+                            q: 'Для чего оставляются охранные поля по периметру макета?',
+                            options: [
+                                'Чтобы системные бейджи маркетплейса не перекрывали ключевые тезисы',
+                                'Охранные поля не используются в веб-графике'
+                            ],
+                            correct: 0
+                        }
+                    ]
+                }
+            ],
+            tasks: [
+                {
+                    id: 'ORD-201',
+                    client: 'ТОО «Nomad Vision AI»',
+                    category: 'Разметка для ИИ',
+                    title: 'Разметка 250 фото торговых стеллажей (bounding boxes)',
+                    brief: 'Выделить ценники и логотипы в CVAT согласно прилагаемому справочнику классов.',
+                    totalBudget: 37500,
+                    status: 'available',
+                    submissionUrl: '',
+                    submissionNote: ''
+                },
+                {
+                    id: 'ORD-202',
+                    client: 'Маркетплейс «QazaqMart»',
+                    category: 'Контент-модерация',
+                    title: 'Модерация 400 новых отзывов в категории «Электроника»',
+                    brief: 'Проверить записи на спам-ссылки, дубликаты и соответствие правилам площадки.',
+                    totalBudget: 32000,
+                    status: 'available',
+                    submissionUrl: '',
+                    submissionNote: ''
+                },
+                {
+                    id: 'ORD-203',
+                    client: 'ИП «Saryarqa Home»',
+                    category: 'Коммерческий дизайн',
+                    title: 'Оформление 4 карточек товара для Kaspi.kz',
+                    brief: 'Обложка и 3 информационных слайда с техническими параметрами.',
+                    totalBudget: 14000,
+                    status: 'in_review',
+                    submissionUrl: 'https://www.canva.com/design/DAG-aura-kaspi-04',
+                    submissionNote: 'Подготовлено 4 слайда по сетке, проверен контраст.'
+                },
+                {
+                    id: 'ORD-204',
+                    client: 'ТОО «Steppe Data»',
+                    category: 'Разметка для ИИ',
+                    title: 'Классификация 300 обращений клиентов по тематикам',
+                    brief: 'Разметка диалогов в Google Таблице по 4 категориям.',
+                    totalBudget: 18000,
+                    status: 'completed',
+                    submissionUrl: 'https://docs.google.com/spreadsheets/d/aura-steppe-204',
+                    submissionNote: 'Принято без замечаний.'
+                },
+                {
+                    id: 'ORD-205',
+                    client: 'Бренд «Almaty Eco»',
+                    category: 'Коммерческий дизайн',
+                    title: 'Подготовка 3 карточек товаров для маркетплейса',
+                    brief: 'Ретушь упаковки и инфографика состава.',
+                    totalBudget: 12000,
+                    status: 'completed',
+                    submissionUrl: 'https://www.canva.com/design/DAG-almaty-205',
+                    submissionNote: 'Контракт закрыт.'
+                }
+            ],
+            auditLog: [
+                { time: '12.12.2026, 16:40', actor: 'Айгерим Сатыбалдиева', action: 'Отправила результат по заказу ORD-203 на QA-проверку' },
+                { time: '11.12.2026, 18:12', actor: 'ТОО «Nomad Vision AI»', action: 'Регистрация B2B-заказчика через Google OAuth' },
+                { time: '11.12.2026, 15:40', actor: 'Ерлан Жумабеков', action: 'Регистрация специалиста по номеру телефона (SMS OTP)' }
+            ]
+        };
+
+        let appState = loadState();
+        let activeSubmissionTaskId = null;
+        let authSelectedRole = 'specialist';
+        let authMethod = 'phone';
+        let otpCodeSent = false;
+        let generatedDemoOtp = '482910';
+
+        const CALC_SERVICES = {
+            ai_labeling: { name: 'Разметка данных для ИИ', category: 'Разметка для ИИ', rate: 150, unit: 'объектов', min: 10, max: 1000, step: 10, defaultQty: 100, eta: 'Срок: 1–2 рабочих дня' },
+            moderation: { name: 'Контент-модерация', category: 'Контент-модерация', rate: 80, unit: 'записей', min: 50, max: 3000, step: 50, defaultQty: 250, eta: 'Срок: до 24 часов' },
+            design: { name: 'Коммерческий дизайн', category: 'Коммерческий дизайн', rate: 3500, unit: 'макетов', min: 1, max: 50, step: 1, defaultQty: 4, eta: 'Срок: 1–3 рабочих дня' }
+        };
+        let calcCurrentService = 'ai_labeling';
+        let calcCurrentQty = 100;
+
+        // =========================================================================
+        // ХРАНИЛИЩЕ И SUPABASE SDK ИНИЦИАЛИЗАЦИЯ
+        // =========================================================================
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+                return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw));
+            } catch (e) {
+                return JSON.parse(JSON.stringify(DEFAULT_STATE));
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('Ошибка сохранения состояния:', e);
+            }
+        }
+
+        function initSupabaseIfConfigured() {
+            const { supabaseUrl, supabaseAnonKey } = appState.integrations;
+            const label = document.getElementById('db-mode-label');
+            const dot = document.getElementById('db-mode-indicator');
+
+            if (supabaseUrl && supabaseAnonKey && window.supabase) {
+                try {
+                    supabaseClient = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
+                    label.textContent = 'База данных: Подключено к Supabase Cloud (PostgreSQL + Auth)';
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                    checkSupabaseSessionOnLoad();
+                } catch (e) {
+                    label.textContent = 'База данных: Ошибка конфигурации Supabase (активен локальный режим)';
+                    dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                }
+            } else {
+                supabaseClient = null;
+                label.textContent = 'База данных: Локальный реестр (подключите Supabase в CRM для облачной синхронизации)';
+                dot.className = 'w-2 h-2 rounded-full bg-blue-400';
+            }
+        }
+
+        async function checkSupabaseSessionOnLoad() {
+            if (!supabaseClient) return;
+            try {
+                const { data } = await supabaseClient.auth.getSession();
+                if (data && data.session && data.session.user) {
+                    const u = data.session.user;
+                    const name = (u.user_metadata && u.user_metadata.full_name) || u.email || u.phone || 'Пользователь';
+                    const provider = (u.app_metadata && u.app_metadata.provider === 'google') ? 'Google' : (u.phone ? 'Phone (SMS)' : 'Email');
+                    registerOrLoginUserRecord({
+                        name,
+                        email: u.email || '—',
+                        phone: u.phone || '—',
+                        provider,
+                        role: authSelectedRole
+                    }, false);
+                }
+            } catch (e) {
+                console.warn(e);
+            }
+        }
+
+        function resetPlatformData() {
+            localStorage.removeItem(STORAGE_KEY);
+            appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            saveState();
+            initSupabaseIfConfigured();
+            applyAccessibilityClasses();
+            renderAll();
+            showToast('База данных сброшена к исходному состоянию');
+        }
+
+        function formatKzt(num) {
+            return Math.round(Number(num) || 0).toLocaleString('ru-RU') + ' ₸';
+        }
+
+        function getCurrentTimestamp() {
+            const now = new Date();
+            return now.toLocaleDateString('ru-RU') + ', ' + now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function appendAuditLog(actor, action) {
+            appState.auditLog.unshift({
+                time: getCurrentTimestamp(),
+                actor,
+                action
+            });
+            if (appState.auditLog.length > 40) appState.auditLog.pop();
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'pointer-events-auto bg-aura-navy text-white border-l-4 border-aura-royal px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3';
+            el.innerHTML = `
+                <span>${message}</span>
+                <button type="button" onclick="this.parentElement.remove()" class="text-white/70 hover:text-white font-bold">✕</button>
+            `;
+            container.appendChild(el);
+            setTimeout(() => { if (el.parentElement) el.remove(); }, 4000);
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // =========================================================================
+        // ДОСТУПНОСТЬ
+        // =========================================================================
+        function applyAccessibilityClasses() {
+            document.documentElement.classList.toggle('font-enlarged', appState.a11y.enlarged);
+            document.body.classList.toggle('high-contrast', appState.a11y.highContrast);
+            document.body.classList.toggle('focus-ring-mode', appState.a11y.focusRing);
+
+            document.getElementById('btn-a11y-font').classList.toggle('bg-aura-royal', appState.a11y.enlarged);
+            document.getElementById('btn-a11y-contrast').classList.toggle('bg-aura-royal', appState.a11y.highContrast);
+            document.getElementById('btn-a11y-focus').classList.toggle('bg-aura-royal', appState.a11y.focusRing);
+        }
+
+        function toggleFontScale() {
+            appState.a11y.enlarged = !appState.a11y.enlarged;
+            saveState();
+            applyAccessibilityClasses();
+        }
+
+        function toggleHighContrast() {
+            appState.a11y.highContrast = !appState.a11y.highContrast;
+            saveState();
+            applyAccessibilityClasses();
+        }
+
+        function toggleFocusNavigation() {
+            appState.a11y.focusRing = !appState.a11y.focusRing;
+            saveState();
+            applyAccessibilityClasses();
+        }
+
+        // =========================================================================
+        // СИСТЕМА АВТОРИЗАЦИИ (GOOGLE OAUTH + SMS OTP + EMAIL + РЕЕСТР ПОЛЬЗОВАТЕЛЕЙ)
+        // =========================================================================
+        function openAuthModal(mode = 'signin', defaultRole = 'specialist') {
+            setAuthRole(defaultRole);
+            otpCodeSent = false;
+            document.getElementById('auth-otp-step').classList.add('hidden');
+            document.getElementById('btn-phone-auth-action').textContent = 'Получить код подтверждения';
+            openModal('modal-auth');
+        }
+
+        function setAuthRole(role) {
+            authSelectedRole = role;
+            const btnSpec = document.getElementById('auth-role-specialist');
+            const btnBiz = document.getElementById('auth-role-business');
+            if (role === 'specialist') {
+                btnSpec.className = 'py-2 px-3 rounded-lg text-xs font-display font-bold bg-aura-navy text-white transition';
+                btnBiz.className = 'py-2 px-3 rounded-lg text-xs font-display font-bold text-aura-muted hover:text-aura-navy transition';
+            } else {
+                btnBiz.className = 'py-2 px-3 rounded-lg text-xs font-display font-bold bg-aura-navy text-white transition';
+                btnSpec.className = 'py-2 px-3 rounded-lg text-xs font-display font-bold text-aura-muted hover:text-aura-navy transition';
+            }
+        }
+
+        function switchAuthMethod(method) {
+            authMethod = method;
+            const isPhone = method === 'phone';
+            document.getElementById('auth-form-phone').classList.toggle('hidden', !isPhone);
+            document.getElementById('auth-form-email').classList.toggle('hidden', isPhone);
+
+            document.getElementById('auth-method-phone-tab').className = isPhone
+                ? 'text-aura-navy border-b-2 border-aura-navy pb-1.5'
+                : 'text-aura-muted hover:text-aura-navy pb-1.5';
+            document.getElementById('auth-method-email-tab').className = !isPhone
+                ? 'text-aura-navy border-b-2 border-aura-navy pb-1.5 ml-4'
+                : 'text-aura-muted hover:text-aura-navy pb-1.5 ml-4';
+        }
+
+        async function handleGoogleSignIn() {
+            // Если подключён реальный Supabase — запускаем официальный OAuth 2.0 редирект Google
+            if (supabaseClient) {
+                try {
+                    const { error } = await supabaseClient.auth.signInWithOAuth({
+                        provider: 'google',
+                        options: { redirectTo: window.location.href }
+                    });
+                    if (error) throw error;
+                    return;
+                } catch (err) {
+                    showToast('Ошибка Google OAuth в Supabase: ' + err.message);
+                    return;
+                }
+            }
+
+            // Интерактивная авторизация Google для демонстрации и локального учёта
+            const demoGoogleAccounts = [
+                { name: 'Аружан Серикбаева', email: 'aruzhan.serikbaeva@gmail.com', phone: '+7 708 914 22 71' },
+                { name: 'Тимур Оспанов (ТОО «Kcell Digital»)', email: 't.ospanov@gmail.com', phone: '+7 701 772 09 44' }
+            ];
+            const pick = authSelectedRole === 'business' ? demoGoogleAccounts[1] : demoGoogleAccounts[0];
+
+            registerOrLoginUserRecord({
+                name: pick.name,
+                email: pick.email,
+                phone: pick.phone,
+                provider: 'Google',
+                role: authSelectedRole
+            }, true);
+
+            closeModal('modal-auth');
+        }
+
+        async function handlePhoneAuthStep() {
+            const fullName = document.getElementById('auth-phone-fullname').value.trim();
+            const phone = document.getElementById('auth-phone-input').value.trim();
+
+            if (!fullName || phone.length < 10) {
+                showToast('Укажите имя и корректный номер телефона (+7 7XX...)');
+                return;
+            }
+
+            if (!otpCodeSent) {
+                // Если подключён Supabase Phone Auth — отправляем реальное SMS
+                if (supabaseClient) {
+                    try {
+                        const { error } = await supabaseClient.auth.signInWithOtp({ phone });
+                        if (error) throw error;
+                    } catch (err) {
+                        showToast('Supabase SMS: ' + err.message);
+                        return;
+                    }
+                }
+
+                generatedDemoOtp = String(Math.floor(100000 + Math.random() * 900000));
+                document.getElementById('auth-otp-hint').textContent = `Код из SMS: ${generatedDemoOtp}`;
+                document.getElementById('auth-otp-code').value = generatedDemoOtp;
+                document.getElementById('auth-otp-step').classList.remove('hidden');
+                document.getElementById('btn-phone-auth-action').textContent = 'Подтвердить код и войти';
+                otpCodeSent = true;
+                showToast(`Код подтверждения отправлен на номер ${phone}`);
+                return;
+            }
+
+            const enteredCode = document.getElementById('auth-otp-code').value.trim();
+            if (enteredCode !== generatedDemoOtp && enteredCode.length !== 6) {
+                showToast('Неверный 6-значный код подтверждения');
+                return;
+            }
+
+            if (supabaseClient) {
+                try {
+                    await supabaseClient.auth.verifyOtp({ phone, token: enteredCode, type: 'sms' });
+                } catch (e) {
+                    console.warn(e);
+                }
+            }
+
+            registerOrLoginUserRecord({
+                name: fullName,
+                email: '—',
+                phone: phone,
+                provider: 'Phone (SMS)',
+                role: authSelectedRole
+            }, true);
+
+            closeModal('modal-auth');
+        }
+
+        function handleEmailAuthSubmit() {
+            const fullName = document.getElementById('auth-email-fullname').value.trim();
+            const email = document.getElementById('auth-email-input').value.trim();
+            const phone = document.getElementById('auth-email-phone-opt').value.trim() || '—';
+
+            if (!fullName || !email.includes('@')) {
+                showToast('Введите корректный Email и имя');
+                return;
+            }
+
+            registerOrLoginUserRecord({
+                name: fullName,
+                email,
+                phone,
+                provider: 'Email',
+                role: authSelectedRole
+            }, true);
+
+            closeModal('modal-auth');
+        }
+
+        function loginAsCoordinatorDemo() {
+            const adminUser = appState.usersRegistry.find(u => u.role === 'admin') || appState.usersRegistry[0];
+            appState.currentUser = adminUser;
+            appState.adminUnlocked = true;
+            appendAuditLog(adminUser.name, 'Вход в систему с правами координатора (Admin)');
+            saveState();
+            closeModal('modal-auth');
+            renderAll();
+            switchView('admin');
+            showToast('Вы вошли как Координатор проекта');
+        }
+
+        async function registerOrLoginUserRecord({ name, email, phone, provider, role }, notify = true) {
+            let existing = appState.usersRegistry.find(u =>
+                (email !== '—' && u.email === email) || (phone !== '—' && u.phone === phone)
+            );
+
+            if (!existing) {
+                existing = {
+                    id: 'USR-' + Math.floor(106 + Math.random() * 890),
+                    name,
+                    email,
+                    phone,
+                    provider,
+                    role,
+                    progress: role === 'business' ? 'B2B-клиент' : '0/4',
+                    verified: role === 'business',
+                    registeredAt: getCurrentTimestamp()
+                };
+                appState.usersRegistry.unshift(existing);
+                appendAuditLog(name, `Новая регистрация (${role === 'business' ? 'B2B-клиент' : 'Специалист'}) через ${provider}`);
+
+                // Синхронизация с таблицей profiles в Supabase при наличии подключения
+                if (supabaseClient) {
+                    try {
+                        await supabaseClient.from('profiles').upsert({
+                            full_name: name,
+                            email,
+                            phone,
+                            auth_provider: provider,
+                            role,
+                            verified: existing.verified
+                        });
+                    } catch (e) {
+                        console.warn('Supabase sync warning:', e);
+                    }
+                }
+
+                await sendTelegramAlert(
+                    `<b>Новая регистрация в AURA INCLUSIVE</b>\nИмя: ${name}\nРоль: ${role === 'business' ? 'Заказчик B2B' : 'Специалист'}\nКонтакт: ${phone} / ${email}\nСпособ входа: ${provider}`
+                );
+            } else {
+                appendAuditLog(existing.name, `Авторизация в системе (${provider})`);
+            }
+
+            appState.currentUser = existing;
+            if (existing.role === 'admin') appState.adminUnlocked = true;
+            saveState();
+            renderAll();
+
+            if (notify) {
+                showToast(`Добро пожаловать, ${existing.name}! Запись зафиксирована в CRM.`);
+            }
+            if (existing.role === 'business') switchView('business');
+            if (existing.role === 'specialist') switchView('specialist');
+        }
+
+        function signOutCurrentUser() {
+            if (supabaseClient) {
+                supabaseClient.auth.signOut().catch(() => {});
+            }
+            appState.currentUser = null;
+            appState.adminUnlocked = false;
+            saveState();
+            renderAuthHeaderSlots();
+            switchView('business');
+            showToast('Вы вышли из учётной записи');
+        }
+
+        function renderAuthHeaderSlots() {
+            const user = appState.currentUser;
+            const desktopSlot = document.getElementById('auth-slot-desktop');
+            const mobileSlot = document.getElementById('auth-slot-mobile');
+
+            if (!user) {
+                const loginBtn = `
+                    <button type="button" onclick="openAuthModal('signin', 'specialist')"
+                        class="px-4 py-2 rounded-xl bg-aura-navy hover:bg-aura-navyHover text-white font-display font-bold text-xs transition">
+                        Войти / Регистрация
+                    </button>
+                `;
+                desktopSlot.innerHTML = loginBtn;
+                mobileSlot.innerHTML = loginBtn;
+                return;
+            }
+
+            const roleLabel = user.role === 'admin' ? 'Координатор' : (user.role === 'business' ? 'B2B-клиент' : 'Специалист');
+            desktopSlot.innerHTML = `
+                <div class="flex items-center gap-2.5 bg-white px-3 py-1.5 rounded-xl border border-aura-border">
+                    <div class="text-right leading-tight">
+                        <div class="font-display font-bold text-xs text-aura-navy">${user.name}</div>
+                        <div class="text-[11px] text-aura-muted">${roleLabel} • ${user.provider}</div>
+                    </div>
+                    <button type="button" onclick="signOutCurrentUser()" class="px-2.5 py-1.5 rounded-lg bg-aura-paper hover:bg-slate-200/70 text-[11px] font-display font-bold text-aura-navy transition">
+                        Выйти
+                    </button>
+                </div>
+            `;
+            mobileSlot.innerHTML = `
+                <button type="button" onclick="signOutCurrentUser()" class="px-3 py-1.5 rounded-lg bg-white border border-aura-border text-xs font-display font-bold text-aura-navy">
+                    ${user.name.split(' ')[0]} • Выйти
+                </button>
+            `;
+        }
+
+        // =========================================================================
+        // НАВИГАЦИЯ И ЗАЩИТА CRM АДМИНИСТРАТОРА
+        // =========================================================================
+        function switchView(viewName) {
+            appState.activeView = viewName;
+            saveState();
+
+            ['business', 'academy', 'specialist', 'admin'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+                const btn = document.getElementById(`tab-${v}`);
+                if (v === viewName) {
+                    btn.className = 'nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-display font-bold transition whitespace-nowrap bg-aura-navy text-white flex items-center gap-2';
+                } else {
+                    btn.className = 'nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-display font-bold transition whitespace-nowrap text-aura-muted hover:text-aura-navy flex items-center gap-2';
+                }
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function requestAdminAccess() {
+            if (appState.adminUnlocked || (appState.currentUser && appState.currentUser.role === 'admin')) {
+                switchView('admin');
+                return;
+            }
+            openModal('modal-admin-pin');
+        }
+
+        function verifyAdminPin() {
+            const pin = document.getElementById('admin-pin-input').value.trim();
+            if (pin === '2026') {
+                appState.adminUnlocked = true;
+                saveState();
+                closeModal('modal-admin-pin');
+                switchView('admin');
+                showToast('Доступ в CRM Администратора подтверждён');
+            } else {
+                showToast('Неверный PIN-код (демо-код: 2026)');
+            }
+        }
+
+        function scrollToCalculator() {
+            switchView('business');
+            setTimeout(() => {
+                document.getElementById('b2b-calculator-section').scrollIntoView({ behavior: 'smooth' });
+            }, 60);
+        }
+
+        // =========================================================================
+        // КАЛЬКУЛЯТОР B2B И ПУБЛИЧНАЯ ТАБЛИЦА КОНТРАКТОВ
+        // =========================================================================
+        function selectServicePreset(key) {
+            const cfg = CALC_SERVICES[key];
+            if (!cfg) return;
+            calcCurrentService = key;
+            calcCurrentQty = cfg.defaultQty;
+
+            Object.keys(CALC_SERVICES).forEach(k => {
+                const btn = document.getElementById(`calc-srv-${k}`);
+                if (!btn) return;
+                btn.className = k === key
+                    ? 'calc-srv-btn p-3.5 rounded-xl border-2 border-aura-navy bg-aura-paper text-left transition'
+                    : 'calc-srv-btn p-3.5 rounded-xl border border-aura-border bg-white hover:bg-aura-paper text-left transition';
+            });
+
+            const slider = document.getElementById('calc-qty-slider');
+            const input = document.getElementById('calc-qty-input');
+            slider.min = cfg.min;
+            slider.max = cfg.max;
+            slider.step = cfg.step;
+            slider.value = cfg.defaultQty;
+            input.value = cfg.defaultQty;
+
+            document.getElementById('calc-unit-label').textContent = cfg.unit;
+            document.getElementById('calc-min-lbl').textContent = cfg.min;
+            document.getElementById('calc-mid-lbl').textContent = Math.round((cfg.min + cfg.max) / 2);
+            document.getElementById('calc-max-lbl').textContent = cfg.max;
+            document.getElementById('calc-eta-badge').textContent = cfg.eta;
+
+            renderB2BCalculator();
+        }
+
+        function updateCalcQuantity(val) {
+            let num = parseInt(val, 10);
+            if (isNaN(num) || num < 1) num = 1;
+            if (num > 50000) num = 50000;
+            calcCurrentQty = num;
+
+            const slider = document.getElementById('calc-qty-slider');
+            const input = document.getElementById('calc-qty-input');
+            if (document.activeElement !== input) input.value = num;
+            if (document.activeElement !== slider) slider.value = Math.min(num, Number(slider.max));
+            renderB2BCalculator();
+        }
+
+        function renderB2BCalculator() {
+            const cfg = CALC_SERVICES[calcCurrentService];
+            const total = calcCurrentQty * cfg.rate;
+            const specPayout = Math.round(total * 0.78);
+            const agencyShare = total - specPayout;
+
+            document.getElementById('calc-total-kzt').textContent = formatKzt(total);
+            document.getElementById('calc-spec-kzt').textContent = formatKzt(specPayout);
+            document.getElementById('calc-agency-kzt').textContent = formatKzt(agencyShare);
+        }
+
+        async function createB2BOrderFromCalculator() {
+            const company = document.getElementById('b2b-company-name').value.trim();
+            const contact = document.getElementById('b2b-contact-info').value.trim();
+            const brief = document.getElementById('b2b-task-brief').value.trim();
+
+            if (!company || !contact) {
+                showToast('Укажите название организации и контактный телефон/email');
+                return;
+            }
+
+            const cfg = CALC_SERVICES[calcCurrentService];
+            const totalBudget = calcCurrentQty * cfg.rate;
+            const newOrder = {
+                id: 'ORD-' + Math.floor(300 + Math.random() * 699),
+                client: company,
+                category: cfg.category,
+                title: `${cfg.name}: ${calcCurrentQty} ${cfg.unit}`,
+                brief: brief || `Контакт: ${contact}. Исполнение по стандарту AURA.`,
+                totalBudget,
+                status: 'available',
+                submissionUrl: '',
+                submissionNote: ''
+            };
+
+            appState.tasks.unshift(newOrder);
+            appendAuditLog(company, `Создан новый B2B-заказ ${newOrder.id} на сумму ${formatKzt(totalBudget)}`);
+            saveState();
+            renderAll();
+
+            document.getElementById('b2b-company-name').value = '';
+            document.getElementById('b2b-contact-info').value = '';
+            document.getElementById('b2b-task-brief').value = '';
+
+            await sendTelegramAlert(
+                `<b>Новый B2B-заказ ${newOrder.id}</b>\nЗаказчик: ${company} (${contact})\nЗадача: ${newOrder.title}\nБюджет: ${formatKzt(totalBudget)} (78% специалисту: ${formatKzt(totalBudget * 0.78)})`
+            );
+
+            showToast(`Заказ ${newOrder.id} опубликован на бирже и зарегистрирован в CRM`);
+        }
+
+        function renderPublicCasesTable() {
+            const tbody = document.getElementById('public-cases-tbody');
+            tbody.innerHTML = '';
+            const completed = appState.tasks.filter(t => t.status === 'completed');
+
+            completed.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-aura-paper/60 transition';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-5 font-display font-bold text-xs text-aura-navy">${item.id}</td>
+                    <td class="py-3.5 px-5 font-medium text-aura-navy">${item.client}</td>
+                    <td class="py-3.5 px-5"><span class="px-2.5 py-0.5 rounded bg-aura-paper border border-aura-border text-xs font-display font-bold">${item.category}</span></td>
+                    <td class="py-3.5 px-5 text-aura-muted">${item.title}</td>
+                    <td class="py-3.5 px-5 text-right font-display font-extrabold text-aura-navy tabular-nums">${formatKzt(item.totalBudget)}</td>
+                    <td class="py-3.5 px-5 text-right"><span class="px-2.5 py-0.5 rounded bg-aura-greenSurface text-aura-green text-xs font-display font-bold">Принят QA</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // =========================================================================
+        // АКАДЕМИЯ (4 МОДУЛЯ)
+        // =========================================================================
+        function isUserVerified() {
+            return appState.modules.every(m => m.status === 'approved');
+        }
+
+        function renderAcademy() {
+            const approvedCount = appState.modules.filter(m => m.status === 'approved').length;
+            const total = appState.modules.length;
+            const verified = approvedCount === total;
+
+            document.getElementById('nav-academy-progress').textContent = `${approvedCount}/${total}`;
+            document.getElementById('academy-progress-label').textContent = `${approvedCount} / ${total}`;
+            document.getElementById('academy-progress-bar').style.width = `${Math.round((approvedCount / total) * 100)}%`;
+
+            const pill = document.getElementById('academy-status-pill');
+            const certBtn = document.getElementById('btn-open-certificate');
+            if (verified) {
+                pill.textContent = 'Статус: Верифицирован IT-Hub';
+                pill.className = 'px-2.5 py-0.5 rounded text-xs font-display font-bold bg-aura-greenSurface text-aura-green border border-aura-green/25';
+                certBtn.disabled = false;
+            } else {
+                pill.textContent = `Статус: Стажёр (${approvedCount}/${total})`;
+                pill.className = 'px-2.5 py-0.5 rounded text-xs font-display font-bold bg-amber-50 text-amber-900 border border-amber-200';
+                certBtn.disabled = true;
+            }
+
+            const container = document.getElementById('academy-modules-container');
+            container.innerHTML = '';
+
+            appState.modules.forEach(mod => {
+                const statusPill =
+                    mod.status === 'approved' ? `<span class="px-2.5 py-0.5 rounded text-xs font-display font-bold bg-aura-greenSurface text-aura-green">Одобрено QA</span>` :
+                    mod.status === 'pending' ? `<span class="px-2.5 py-0.5 rounded text-xs font-display font-bold bg-aura-royal/15 text-aura-royal">На проверке в CRM</span>` :
+                    `<span class="px-2.5 py-0.5 rounded text-xs font-display font-bold bg-amber-50 text-amber-900 border border-amber-200">Открыт</span>`;
+
+                const quizHtml = mod.quiz.map((qItem, qIdx) => `
+                    <div class="p-3.5 rounded-xl bg-aura-paper border border-aura-border space-y-2">
+                        <p class="text-xs font-display font-bold text-aura-navy">${qIdx + 1}. ${qItem.q}</p>
+                        <div class="space-y-1.5">
+                            ${qItem.options.map((opt, optIdx) => `
+                                <label class="flex items-start gap-2 text-xs text-aura-muted cursor-pointer">
+                                    <input type="radio" name="quiz-m${mod.id}-q${qIdx}" value="${optIdx}"
+                                        ${mod.quizPassed && optIdx === qItem.correct ? 'checked' : ''} class="mt-0.5 accent-aura-navy">
+                                    <span>${opt}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+
+                const card = document.createElement('article');
+                card.className = 'surface-card bg-white rounded-2xl p-6 border border-aura-border flex flex-col justify-between space-y-5';
+                card.innerHTML = `
+                    <div class="space-y-3.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-display font-extrabold uppercase tracking-wider text-aura-royal">${mod.code} • ${mod.duration}</span>
+                            ${statusPill}
+                        </div>
+                        <h3 class="font-display font-extrabold text-lg text-aura-navy">${mod.title}</h3>
+                        <p class="text-xs sm:text-sm text-aura-muted leading-relaxed">${mod.summary}</p>
+
+                        <button type="button" onclick="document.getElementById('mod-body-${mod.id}').classList.toggle('hidden')"
+                            class="w-full py-2.5 px-4 rounded-xl bg-aura-paper hover:bg-slate-200/70 border border-aura-border text-xs font-display font-bold text-aura-navy text-left flex items-center justify-between transition">
+                            <span>Материалы, контрольный тест и практическое задание</span>
+                            <span>▾</span>
+                        </button>
+
+                        <div id="mod-body-${mod.id}" class="${mod.status === 'open' ? '' : 'hidden'} space-y-4 pt-2">
+                            <div class="space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-display font-bold text-aura-navy">Контрольный тест</span>
+                                    <span class="text-xs font-bold ${mod.quizPassed ? 'text-aura-green' : 'text-aura-muted'}">${mod.quizPassed ? 'Сдан' : 'Не сдан'}</span>
+                                </div>
+                                ${quizHtml}
+                                <button type="button" onclick="checkModuleQuiz(${mod.id})"
+                                    class="px-4 py-2 rounded-lg bg-aura-navy text-white text-xs font-display font-bold">
+                                    Проверить ответы
+                                </button>
+                            </div>
+
+                            <div class="p-4 rounded-xl bg-aura-paper border border-aura-border space-y-2.5">
+                                <p class="text-xs font-display font-bold text-aura-navy">Задание: <span class="font-normal text-aura-muted">${mod.homeworkTask}</span></p>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input id="hw-url-${mod.id}" type="url" value="${mod.homeworkUrl || ''}" placeholder="https://docs.google.com/..."
+                                        class="flex-1 px-3 py-2 rounded-lg border border-aura-border bg-white text-xs text-aura-navy">
+                                    <button type="button" onclick="submitModuleHomework(${mod.id})"
+                                        class="px-4 py-2 rounded-lg bg-aura-green text-white text-xs font-display font-bold whitespace-nowrap">
+                                        Отправить в CRM
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function checkModuleQuiz(modId) {
+            const mod = appState.modules.find(m => m.id === modId);
+            if (!mod) return;
+
+            let ok = true;
+            mod.quiz.forEach((qItem, qIdx) => {
+                const selected = document.querySelector(`input[name="quiz-m${modId}-q${qIdx}"]:checked`);
+                if (!selected || parseInt(selected.value, 10) !== qItem.correct) ok = false;
+            });
+
+            if (!ok) {
+                showToast('Ответы содержат неточности — сверьтесь с регламентом модуля');
+                return;
+            }
+            mod.quizPassed = true;
+            saveState();
+            renderAcademy();
+            document.getElementById(`mod-body-${modId}`).classList.remove('hidden');
+            showToast(`Тест по «${mod.code}» успешно пройден`);
+        }
+
+        async function submitModuleHomework(modId) {
+            const mod = appState.modules.find(m => m.id === modId);
+            if (!mod) return;
+            if (!mod.quizPassed) {
+                showToast('Перед отправкой задания необходимо сдать контрольный тест');
+                return;
+            }
+            const url = document.getElementById(`hw-url-${modId}`).value.trim();
+            if (!url) {
+                showToast('Укажите ссылку на выполненную работу');
+                return;
+            }
+            mod.homeworkUrl = url;
+            mod.status = 'pending';
+            const actorName = appState.currentUser ? appState.currentUser.name : 'Специалист';
+            appendAuditLog(actorName, `Отправлено практическое задание по ${mod.code}`);
+            saveState();
+            renderAll();
+
+            await sendTelegramAlert(`<b>Проверка Академии</b>\nУченик: ${actorName}\nМодуль: ${mod.code} — ${mod.title}\nСсылка: ${url}`);
+            showToast('Практическое задание отправлено координатору на проверку');
+        }
+
+        function openCertificateModal() {
+            if (!isUserVerified()) return;
+            const holder = appState.currentUser ? appState.currentUser.name : 'Айгерим Сатыбалдиева';
+            document.getElementById('cert-holder-name').textContent = holder;
+            openModal('modal-certificate');
+        }
+
+        // =========================================================================
+        // БИРЖА ЗАДАЧ СПЕЦИАЛИСТА
+        // =========================================================================
+        function quickVerifyCurrentUser() {
+            appState.modules.forEach(m => {
+                m.quizPassed = true;
+                m.status = 'approved';
+                if (!m.homeworkUrl) m.homeworkUrl = 'https://docs.google.com/spreadsheets/d/aura-verified';
+            });
+            if (appState.currentUser) {
+                appState.currentUser.verified = true;
+                const reg = appState.usersRegistry.find(u => u.id === appState.currentUser.id);
+                if (reg) {
+                    reg.verified = true;
+                    reg.progress = '4/4';
+                }
+            }
+            saveState();
+            renderAll();
+            showToast('Верификация завершена: открыт полный доступ к бирже B2B-заказов');
+        }
+
+        function setSpecTaskFilter(filter) {
+            appState.specFilter = filter;
+            saveState();
+            renderSpecialistView();
+        }
+
+        function acceptCommercialTask(taskId) {
+            if (!isUserVerified()) {
+                showToast('Для взятия коммерческих заказов завершите 4-й модуль в Академии');
+                return;
+            }
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            task.status = 'in_progress';
+            appState.specFilter = 'in_progress';
+            const actor = appState.currentUser ? appState.currentUser.name : 'Специалист';
+            appendAuditLog(actor, `Принял в работу B2B-заказ ${task.id}`);
+            saveState();
+            renderAll();
+            showToast(`Заказ ${task.id} переведён в статус «В работе»`);
+        }
+
+        function openSubmitWorkModal(taskId) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            activeSubmissionTaskId = taskId;
+            document.getElementById('submit-work-title').textContent = `${task.id}: ${task.title}`;
+            document.getElementById('submit-work-url').value = task.submissionUrl || '';
+            document.getElementById('submit-work-note').value = task.submissionNote || '';
+            openModal('modal-submit-work');
+        }
+
+        async function confirmTaskSubmission() {
+            const task = appState.tasks.find(t => t.id === activeSubmissionTaskId);
+            if (!task) return;
+            const url = document.getElementById('submit-work-url').value.trim();
+            if (!url) {
+                showToast('Укажите ссылку на готовый файл');
+                return;
+            }
+            task.submissionUrl = url;
+            task.submissionNote = document.getElementById('submit-work-note').value.trim() || 'Выполнено по ТЗ';
+            task.status = 'in_review';
+            appState.specFilter = 'in_review';
+
+            const actor = appState.currentUser ? appState.currentUser.name : 'Специалист';
+            appendAuditLog(actor, `Сдал результат по заказу ${task.id} на QA-проверку`);
+            saveState();
+            closeModal('modal-submit-work');
+            renderAll();
+
+            await sendTelegramAlert(`<b>Сдача B2B-заказа (${task.id})</b>\nИсполнитель: ${actor}\nЗадача: ${task.title}\nРезультат: ${url}`);
+            showToast('Результат отправлен в очередь приёмки CRM');
+        }
+
+        function requestPayout() {
+            if (appState.specialistBalance <= 0) {
+                showToast('На балансе нет средств для вывода');
+                return;
+            }
+            showToast(`Заявка на перевод ${formatKzt(appState.specialistBalance)} сформирована`);
+        }
+
+        function renderSpecialistView() {
+            const user = appState.currentUser;
+            const displayName = user ? user.name : 'Айгерим Сатыбалдиева';
+            const initials = displayName.split(' ').slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'AI';
+
+            document.getElementById('spec-display-name').textContent = displayName;
+            document.getElementById('spec-avatar-initials').textContent = initials;
+            document.getElementById('nav-balance-pill').textContent = formatKzt(appState.specialistBalance);
+            document.getElementById('spec-balance-amount').textContent = formatKzt(appState.specialistBalance);
+
+            const verified = isUserVerified();
+            const approvedCount = appState.modules.filter(m => m.status === 'approved').length;
+            const pill = document.getElementById('spec-verification-pill');
+            const verifyBtn = document.getElementById('btn-quick-verify');
+
+            if (verified) {
+                pill.textContent = 'Верифицирован IT-Hub';
+                pill.className = 'px-2.5 py-0.5 rounded text-xs font-display font-bold bg-aura-greenSurface text-aura-green border border-aura-green/25';
+                verifyBtn.classList.add('hidden');
+            } else {
+                pill.textContent = `Стажёр (${approvedCount}/4)`;
+                pill.className = 'px-2.5 py-0.5 rounded text-xs font-display font-bold bg-amber-50 text-amber-900 border border-amber-200';
+                verifyBtn.classList.remove('hidden');
+            }
+
+            ['available', 'in_progress', 'in_review', 'completed'].forEach(st => {
+                const count = appState.tasks.filter(t => t.status === st).length;
+                document.getElementById(`cnt-${st}`).textContent = String(count);
+                const btn = document.getElementById(`spec-tab-${st}`);
+                btn.className = st === appState.specFilter
+                    ? 'px-4 py-2 rounded-xl text-xs font-display font-bold bg-aura-navy text-white transition'
+                    : 'px-4 py-2 rounded-xl text-xs font-display font-bold bg-white border border-aura-border text-aura-navy hover:bg-aura-paper transition';
+            });
+
+            const grid = document.getElementById('specialist-tasks-grid');
+            grid.innerHTML = '';
+            const filtered = appState.tasks.filter(t => t.status === appState.specFilter);
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full surface-card bg-white rounded-2xl p-8 border border-aura-border text-center text-sm text-aura-muted">В выбранном статусе нет активных задач.</div>`;
+            } else {
+                filtered.forEach(task => {
+                    const payout = Math.round(task.totalBudget * 0.78);
+                    let actionBtn = '';
+                    if (task.status === 'available') {
+                        actionBtn = `<button type="button" onclick="acceptCommercialTask('${task.id}')" class="px-4 py-2 rounded-xl bg-aura-navy hover:bg-aura-navyHover text-white text-xs font-display font-bold transition">Принять в работу</button>`;
+                    } else if (task.status === 'in_progress') {
+                        actionBtn = `<button type="button" onclick="openSubmitWorkModal('${task.id}')" class="px-4 py-2 rounded-xl bg-aura-green text-white text-xs font-display font-bold transition">Сдать результат</button>`;
+                    } else if (task.status === 'in_review') {
+                        actionBtn = `<span class="text-xs font-display font-bold text-aura-royal">На проверке QA</span>`;
+                    } else {
+                        actionBtn = `<span class="text-xs font-display font-bold text-aura-green">Выплачено</span>`;
+                    }
+
+                    const card = document.createElement('article');
+                    card.className = 'surface-card bg-white rounded-2xl p-6 border border-aura-border flex flex-col justify-between space-y-5';
+                    card.innerHTML = `
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-0.5 rounded bg-aura-paper border border-aura-border text-xs font-display font-bold text-aura-navy">${task.category}</span>
+                                <span class="text-xs font-display font-bold text-aura-muted">${task.id}</span>
+                            </div>
+                            <h3 class="font-display font-extrabold text-base text-aura-navy">${task.title}</h3>
+                            <p class="text-xs text-aura-muted leading-relaxed">${task.brief}</p>
+                            <p class="text-xs text-aura-muted pt-1">Заказчик: <strong class="text-aura-navy">${task.client}</strong></p>
+                        </div>
+                        <div class="pt-4 border-t border-aura-border flex items-center justify-between">
+                            <div>
+                                <span class="text-[11px] text-aura-muted block">Выплата (78%)</span>
+                                <span class="font-display font-extrabold text-base text-aura-green tabular-nums">${formatKzt(payout)}</span>
+                            </div>
+                            ${actionBtn}
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            }
+
+            const ledger = document.getElementById('specialist-ledger-tbody');
+            ledger.innerHTML = '';
+            appState.tasks.filter(t => t.status === 'completed').forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-3.5 px-6 font-display font-bold text-xs text-aura-navy">${item.id}</td>
+                    <td class="py-3.5 px-6 text-aura-navy">${item.client}</td>
+                    <td class="py-3.5 px-6 text-aura-muted">${item.title}</td>
+                    <td class="py-3.5 px-6 text-right font-display font-extrabold text-aura-green tabular-nums">+ ${formatKzt(item.totalBudget * 0.78)}</td>
+                `;
+                ledger.appendChild(tr);
+            });
+        }
+
+        // =========================================================================
+        // CRM АДМИНИСТРАТОРА (РЕЕСТР ПОЛЬЗОВАТЕЛЕЙ, CSV ЭКСПОРТ, QA ОЧЕРЕДИ)
+        // =========================================================================
+        function renderAdminUsersTable() {
+            const tbody = document.getElementById('crm-users-tbody');
+            const search = (document.getElementById('crm-user-search').value || '').toLowerCase();
+            const roleFilter = document.getElementById('crm-user-role-filter').value;
+
+            tbody.innerHTML = '';
+            const list = appState.usersRegistry.filter(u => {
+                const matchesRole = roleFilter === 'all' || u.role === roleFilter;
+                const matchesQuery = !search ||
+                    u.name.toLowerCase().includes(search) ||
+                    u.email.toLowerCase().includes(search) ||
+                    u.phone.toLowerCase().includes(search);
+                return matchesRole && matchesQuery;
+            });
+
+            list.forEach(u => {
+                const roleBadge =
+                    u.role === 'admin' ? `<span class="px-2.5 py-0.5 rounded bg-aura-navy text-white text-xs font-display font-bold">Координатор</span>` :
+                    u.role === 'business' ? `<span class="px-2.5 py-0.5 rounded bg-aura-royal/15 text-aura-royal text-xs font-display font-bold">B2B-клиент</span>` :
+                    `<span class="px-2.5 py-0.5 rounded bg-aura-paper border border-aura-border text-aura-navy text-xs font-display font-bold">Специалист (${u.progress})</span>`;
+
+                const statusBadge = u.verified
+                    ? `<span class="px-2.5 py-0.5 rounded bg-aura-greenSurface text-aura-green text-xs font-display font-bold">Верифицирован</span>`
+                    : `<span class="px-2.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-xs font-display font-bold">На обучении</span>`;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-aura-paper/50 transition';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-5">
+                        <div class="font-display font-bold text-aura-navy">${u.name}</div>
+                        <div class="text-[11px] text-aura-muted">${u.id}</div>
+                    </td>
+                    <td class="py-3.5 px-5">
+                        <div class="font-medium text-aura-navy tabular-nums">${u.phone}</div>
+                        <div class="text-xs text-aura-muted">${u.email}</div>
+                    </td>
+                    <td class="py-3.5 px-5">
+                        <span class="px-2 py-0.5 rounded bg-aura-paper border border-aura-border text-xs font-medium text-aura-navy">${u.provider}</span>
+                    </td>
+                    <td class="py-3.5 px-5">${roleBadge}</td>
+                    <td class="py-3.5 px-5 text-xs text-aura-muted tabular-nums">${u.registeredAt}</td>
+                    <td class="py-3.5 px-5">${statusBadge}</td>
+                    <td class="py-3.5 px-5 text-right">
+                        <button type="button" onclick="toggleUserVerificationStatus('${u.id}')"
+                            class="px-3 py-1.5 rounded-lg bg-white hover:bg-aura-paper border border-aura-border text-xs font-display font-bold text-aura-navy transition">
+                            ${u.verified ? 'Снять статус' : 'Верифицировать'}
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function toggleUserVerificationStatus(userId) {
+            const u = appState.usersRegistry.find(item => item.id === userId);
+            if (!u) return;
+            u.verified = !u.verified;
+            if (u.role === 'specialist') u.progress = u.verified ? '4/4' : '3/4';
+            appendAuditLog('Координатор', `Изменён статус верификации пользователя ${u.name} → ${u.verified ? 'Верифицирован' : 'На обучении'}`);
+            saveState();
+            renderAll();
+            showToast(`Статус пользователя ${u.name} обновлён`);
+        }
+
+        function exportUsersToCSV() {
+            const headers = ['ID', 'ФИО / Компания', 'Телефон', 'Email', 'Способ входа', 'Роль', 'Прогресс', 'Верификация', 'Дата регистрации'];
+            const rows = appState.usersRegistry.map(u => [
+                u.id,
+                `"${u.name.replace(/"/g, '""')}"`,
+                `"${u.phone}"`,
+                u.email,
+                u.provider,
+                u.role,
+                u.progress,
+                u.verified ? 'Да' : 'Нет',
+                `"${u.registeredAt}"`
+            ]);
+
+            const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `aura-inclusive-users-${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('Реестр пользователей выгружен в CSV-файл');
+        }
+
+        function approveHomeworkModule(modId) {
+            const mod = appState.modules.find(m => m.id === modId);
+            if (!mod) return;
+            mod.status = 'approved';
+            mod.quizPassed = true;
+            if (isUserVerified() && appState.currentUser) {
+                appState.currentUser.verified = true;
+                const reg = appState.usersRegistry.find(u => u.id === appState.currentUser.id);
+                if (reg) {
+                    reg.verified = true;
+                    reg.progress = '4/4';
+                }
+            }
+            appendAuditLog('Координатор', `Одобрено практическое задание по ${mod.code}`);
+            saveState();
+            renderAll();
+            showToast(`Модуль «${mod.code}» подтверждён`);
+        }
+
+        function rejectHomeworkModule(modId) {
+            const mod = appState.modules.find(m => m.id === modId);
+            if (!mod) return;
+            mod.status = 'open';
+            appendAuditLog('Координатор', `Возвращено на доработку задание по ${mod.code}`);
+            saveState();
+            renderAll();
+            showToast(`Задание по «${mod.code}» возвращено на доработку`);
+        }
+
+        async function approveAndPayOrder(taskId) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            const specShare = Math.round(task.totalBudget * 0.78);
+            const agencyShare = task.totalBudget - specShare;
+
+            task.status = 'completed';
+            appState.specialistBalance += specShare;
+            appState.finance.totalTurnover += task.totalBudget;
+            appState.finance.paidSpecialists += specShare;
+            appState.finance.agencyFund += agencyShare;
+
+            appendAuditLog('Координатор', `Принят заказ ${task.id}. Выплачено ${formatKzt(specShare)} (78%)`);
+            saveState();
+            renderAll();
+
+            await sendTelegramAlert(`<b>Контракт ${task.id} закрыт</b>\nВыплата специалисту (78%): ${formatKzt(specShare)}\nФонд агентства (22%): ${formatKzt(agencyShare)}`);
+            showToast(`Контракт принят. Начислено ${formatKzt(specShare)} исполнителю`);
+        }
+
+        function returnOrderToRevision(taskId) {
+            const task = appState.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            task.status = 'in_progress';
+            appendAuditLog('Координатор', `Заказ ${task.id} возвращён исполнителю на доработку`);
+            saveState();
+            renderAll();
+            showToast(`Заказ ${task.id} возвращён на доработку`);
+        }
+
+        function createAdminOrder() {
+            const client = document.getElementById('adm-ord-client').value.trim();
+            const cat = document.getElementById('adm-ord-cat').value;
+            const title = document.getElementById('adm-ord-title').value.trim();
+            const budget = parseInt(document.getElementById('adm-ord-budget').value, 10);
+
+            if (!client || !title || isNaN(budget) || budget < 500) {
+                showToast('Заполните все обязательные поля контракта');
+                return;
+            }
+
+            const newId = 'ORD-' + Math.floor(300 + Math.random() * 699);
+            appState.tasks.unshift({
+                id: newId,
+                client,
+                category: cat,
+                title,
+                brief: 'Прямой контракт, добавленный координатором в CRM.',
+                totalBudget: budget,
+                status: 'available',
+                submissionUrl: '',
+                submissionNote: ''
+            });
+
+            appendAuditLog('Координатор', `Опубликован новый B2B-заказ ${newId} (${client})`);
+            saveState();
+            closeModal('modal-admin-order');
+            renderAll();
+            showToast(`Заказ ${newId} добавлен на биржу`);
+        }
+
+        function renderAdminView() {
+            document.getElementById('kpi-users-total').textContent = String(appState.usersRegistry.length);
+            document.getElementById('hero-verified-specialists').textContent = String(
+                appState.usersRegistry.filter(u => u.role === 'specialist' && u.verified).length + 12
+            );
+            document.getElementById('kpi-total-turnover').textContent = formatKzt(appState.finance.totalTurnover);
+            document.getElementById('kpi-paid-specialists').textContent = formatKzt(appState.finance.paidSpecialists);
+            document.getElementById('kpi-agency-fund').textContent = formatKzt(appState.finance.agencyFund);
+
+            renderAdminUsersTable();
+
+            const pendingHw = appState.modules.filter(m => m.status === 'pending');
+            const pendingOrders = appState.tasks.filter(t => t.status === 'in_review');
+
+            document.getElementById('admin-hw-badge').textContent = String(pendingHw.length);
+            document.getElementById('admin-tasks-badge').textContent = String(pendingOrders.length);
+            document.getElementById('nav-admin-badge').textContent = String(pendingHw.length + pendingOrders.length);
+
+            const hwQueue = document.getElementById('admin-homework-queue');
+            hwQueue.innerHTML = pendingHw.length === 0
+                ? `<p class="text-xs text-aura-muted py-3">Нет работ, ожидающих проверки.</p>`
+                : pendingHw.map(mod => `
+                    <div class="p-4 rounded-xl bg-aura-paper border border-aura-border space-y-2.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-display font-bold text-aura-royal">${mod.code}</span>
+                            <span class="text-aura-muted">${appState.currentUser ? appState.currentUser.name : 'Стажёр'}</span>
+                        </div>
+                        <p class="font-display font-bold text-sm text-aura-navy">${mod.title}</p>
+                        <a href="${mod.homeworkUrl}" target="_blank" rel="noopener" class="text-xs text-aura-royal underline break-all block">${mod.homeworkUrl}</a>
+                        <div class="flex gap-2 pt-1">
+                            <button type="button" onclick="approveHomeworkModule(${mod.id})" class="px-3 py-1.5 rounded-lg bg-aura-green text-white text-xs font-display font-bold">Подтвердить</button>
+                            <button type="button" onclick="rejectHomeworkModule(${mod.id})" class="px-3 py-1.5 rounded-lg bg-white border border-aura-border text-aura-navy text-xs font-display font-bold">На доработку</button>
+                        </div>
+                    </div>
+                `).join('');
+
+            const ordersQueue = document.getElementById('admin-tasks-queue');
+            ordersQueue.innerHTML = pendingOrders.length === 0
+                ? `<p class="text-xs text-aura-muted py-3">Нет сданных заказов в очереди QA.</p>`
+                : pendingOrders.map(task => `
+                    <div class="p-4 rounded-xl bg-aura-paper border border-aura-border space-y-2.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-display font-bold text-aura-navy">${task.id} • ${task.client}</span>
+                            <span class="font-display font-extrabold text-aura-green tabular-nums">78%: ${formatKzt(task.totalBudget * 0.78)}</span>
+                        </div>
+                        <p class="font-display font-bold text-sm text-aura-navy">${task.title}</p>
+                        <a href="${task.submissionUrl}" target="_blank" rel="noopener" class="text-xs text-aura-royal underline break-all block">${task.submissionUrl}</a>
+                        <div class="flex gap-2 pt-1">
+                            <button type="button" onclick="approveAndPayOrder('${task.id}')" class="px-3 py-1.5 rounded-lg bg-aura-green text-white text-xs font-display font-bold">Принять и выплатить 78%</button>
+                            <button type="button" onclick="returnOrderToRevision('${task.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-aura-border text-aura-navy text-xs font-display font-bold">На доработку</button>
+                        </div>
+                    </div>
+                `).join('');
+
+            const logContainer = document.getElementById('admin-audit-log');
+            logContainer.innerHTML = appState.auditLog.map(entry => `
+                <div class="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <span><strong class="text-aura-navy">${entry.actor}:</strong> ${entry.action}</span>
+                    <span class="text-[11px] tabular-nums shrink-0">${entry.time}</span>
+                </div>
+            `).join('');
+        }
+
+        // =========================================================================
+        // ИНТЕГРАЦИИ SUPABASE И TELEGRAM
+        // =========================================================================
+        function saveCloudIntegrations() {
+            appState.integrations.supabaseUrl = document.getElementById('cfg-sb-url').value.trim();
+            appState.integrations.supabaseAnonKey = document.getElementById('cfg-sb-key').value.trim();
+            appState.integrations.tgToken = document.getElementById('cfg-tg-token').value.trim();
+            appState.integrations.tgChatId = document.getElementById('cfg-tg-chat').value.trim();
+            saveState();
+            initSupabaseIfConfigured();
+            closeModal('modal-integrations');
+            showToast('Конфигурация облачных сервисов сохранена');
+        }
+
+        async function sendTelegramAlert(htmlText) {
+            const { tgToken, tgChatId } = appState.integrations;
+            if (!tgToken || !tgChatId) return false;
+            try {
+                const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(tgToken)}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: tgChatId, text: htmlText, parse_mode: 'HTML' })
+                });
+                return res.ok;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function testTelegramWebhook() {
+            appState.integrations.tgToken = document.getElementById('cfg-tg-token').value.trim();
+            appState.integrations.tgChatId = document.getElementById('cfg-tg-chat').value.trim();
+            saveState();
+
+            if (!appState.integrations.tgToken || !appState.integrations.tgChatId) {
+                showToast('Укажите Bot Token и Chat ID для проверки соединения');
+                return;
+            }
+            const ok = await sendTelegramAlert('<b>AURA INCLUSIVE CRM</b>: Соединение с Telegram-ботом успешно установлено.');
+            showToast(ok ? 'Тестовое уведомление отправлено в Telegram' : 'Ошибка Telegram API — проверьте токен');
+        }
+
+        function copySupabaseSqlSchema() {
+            const sql = `create table if not exists public.profiles (
+  id uuid default gen_random_uuid() primary key,
+  full_name text not null,
+  email text,
+  phone text,
+  auth_provider text,
+  role text default 'specialist',
+  verified boolean default false,
+  created_at timestamptz default now()
+);
+
+create table if not exists public.orders (
+  id text primary key,
+  client_name text not null,
+  category text not null,
+  title text not null,
+  brief text,
+  total_budget integer not null,
+  status text default 'available',
+  submission_url text,
+  created_at timestamptz default now()
+);`;
+            const ta = document.createElement('textarea');
+            ta.value = sql;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('SQL-схема таблиц скопирована в буфер обмена');
+        }
+
+        // =========================================================================
+        // ИНИЦИАЛИЗАЦИЯ ПРИЛОЖЕНИЯ
+        // =========================================================================
+        function renderAll() {
+            renderAuthHeaderSlots();
+            renderB2BCalculator();
+            renderPublicCasesTable();
+            renderAcademy();
+            renderSpecialistView();
+            renderAdminView();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('cfg-sb-url').value = appState.integrations.supabaseUrl || '';
+            document.getElementById('cfg-sb-key').value = appState.integrations.supabaseAnonKey || '';
+            document.getElementById('cfg-tg-token').value = appState.integrations.tgToken || '';
+            document.getElementById('cfg-tg-chat').value = appState.integrations.tgChatId || '';
+
+            initSupabaseIfConfigured();
+            applyAccessibilityClasses();
+            selectServicePreset('ai_labeling');
+            renderAll();
+            switchView(appState.activeView || 'business');
+        });
+    </script>
+</body>
+</html>
